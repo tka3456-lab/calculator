@@ -547,8 +547,7 @@ function kit(R) { // 두 내역서가 함께 쓰는 표 모양
   const box = (cs, sum) => T(`<thead><tr>${th('항목')}${th('계산식')}${th('금액(원)')}</tr></thead><tbody>${rows(cs)}<tr>${`<td colspan="2" style="${B}text-align:center;background:#fdeee9"><b>합계</b></td>`}${td(`<b style="font-size:15px">${won(sum)}</b>`, 'text-align:right;background:#fdeee9;white-space:nowrap')}</tr></tbody>`);
   const head = t => `<h1 style="text-align:center;font-size:22px;font-weight:bold;line-height:1.4;margin:0 0 14px;${DF}">${t}</h1>
   ${T(`<tbody><tr>${th('기관명', 'width:90px')}${td(esc(S.doc.org))}${th('성명(직종)', 'width:100px')}${td(esc(job))}</tr><tr>${th('근무기간')}${td(`${dko(R.start)} ~ ${dko(R.last)} (${spanKo(R.aSpan)})`)}${th('근로시간')}${td(`주 ${r2(num(w.hours))}시간`)}</tr></tbody>`)}`;
-  const foot = (chk, t) => `${chk.length ? H(t + '지급 전 확인') + `<ul style="margin:0;padding-left:18px;font-size:12px;${DF}">${chk.map(f => `<li>${esc(f.t.replace(/ 바뀌면 아래 .*$/, ''))}</li>`).join('')}</ul>` : ''}
-  <p style="${gray}margin:12px 0 0;${DF}">근거: 공정수당 및 적정임금 등 주요 기준 계획(광주청사, 2026. 12.) / 10원 미만 버림</p>`;
+  const foot = (chk, t) => `${chk.length ? H(t + '지급 전 확인') + `<ul style="margin:0;padding-left:18px;font-size:12px;${DF}">${chk.map(f => `<li>${esc(f.t.replace(/ 바뀌면 아래 .*$/, ''))}</li>`).join('')}</ul>` : ''}`;
   return { th, td, T, H, box, head, foot };
 }
 // 한 달치만. 퇴직하는 달에는 퇴직할 때 줄 돈도 넣음
