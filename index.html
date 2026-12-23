@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>공공부문 비정규직 처우개선(공정수당, 적정임금, 초단시간근로자 등) 계산기</title>
-<meta name="description" content="2027년 학교 기간제근로자 한 사람의 공정수당, 적정임금 부족분, 주휴수당, 연차수당을 계산하는 도구. 직종, 기간, 근로시간 버튼을 누르면 매달 줄 돈과 퇴직할 때 줄 돈이 계산식과 함께 바로 나온다. 기안에 붙일 A4 산출내역서를 PDF로 저장하거나 한글에 붙여 넣을 수 있다.">
+<meta name="description" content="2027년 학교 기간제근로자 한 사람의 공정수당, 적정임금 부족분, 주휴수당, 연차수당을 계산하는 도구. 직종, 기간, 근로시간 버튼을 누르면 매달 줄 돈과 퇴직할 때 줄 돈이 계산식과 함께 바로 나온다. 기안에 붙일 A4 산출내역서를 PDF로 저장하거나 인쇄할 수 있다.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1a1412);--band:light-dark(#ffe3dc,#3a2620);--ink:light-dark(#1a1817,#f6ebe7);--mut:light-dark(#5f5450,#c0aea8);--line:light-dark(#dccdc8,#4d3a34);--teal:light-dark(#0b6670,#5cc3cd);--on:light-dark(#fff,#10201f);--red:light-dark(#990f3d,#ff8fae);--soft:light-dark(#fbf4f1,#251b18)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -57,13 +57,13 @@ footer{border-top:1px solid var(--line);padding-block:10px 40px;font-size:14px;c
 <main>
 <section id="v-calc" class="in calc"><div id="edit"></div><div id="res"></div></section>
 <section id="v-doc" class="in doc" hidden>
-  <div id="docCtl"><div class="row bar"><div class="seg"><button data-view="mon">한 달</button><button data-view="doc">전체</button></div><button class="main" id="pdf">PDF 저장</button><button id="print">인쇄</button><button id="copy">한글에 붙여넣기용 복사</button></div>
+  <div id="docCtl"><div class="row bar"><div class="seg"><button data-view="mon">한 달</button><button data-view="doc">전체</button></div><button class="main" id="pdf">PDF 저장</button><button id="print">인쇄</button></div>
     <div class="b mo" id="docM"></div>
     <div class="g"><label>기관명<input id="d-org" autocomplete="off"></label><label>성명 또는 직종<input id="d-name" autocomplete="off"></label></div></div>
   <div class="sheet"><div id="paper"></div></div>
 </section>
 </main>
-<footer><div class="in"><details id="std"><summary>기준 금액</summary><div class="g" id="stdG" style="padding-bottom:12px"></div></details><p>공정수당 및 적정임금 등 주요 기준 계획(광주청사, 2026. 12.) 기준. 10원 미만 버림. 세금·보험료 떼기 전 금액.</p></div></footer>
+<footer><div class="in"><details id="std"><summary>기준 금액</summary><div class="g" id="stdG" style="padding-bottom:12px"></div></details><p>만든이: 전은지(eunji999@korea.kr)</p></div></footer>
 <div id="toast" role="status"><span></span><button hidden>되돌리기</button></div>
 <script>
 // ───────── 날짜 도구 (모두 '일 번호'로 계산해 시간대 오차를 막음) ─────────
@@ -539,7 +539,7 @@ function out() {
   for (const id of R.at) { const e = document.getElementById(id); if (e) { e.classList.add('bad'); e.setAttribute('aria-invalid', 'true'); } }
   // 산출내역서
   const mon = S.view === 'mon'; $('#docM').innerHTML = M ? moChips(R, M, mon).replace(/id="mm-/g, 'id="dm-') : ''; $('#paper').innerHTML = M ? (mon ? monHtml : docHtml)(R, M, st) : `<p>${esc(R.err || R.fair.why)}</p>`;
-  for (const b of ['print', 'pdf', 'copy']) $('#' + b).disabled = !M;
+  for (const b of ['print', 'pdf']) $('#' + b).disabled = !M;
   if (foc && !document.activeElement?.id) document.getElementById(foc)?.focus({ preventScroll: true });
   store();
 }
@@ -617,13 +617,6 @@ async function savePdf() {
   } catch (e) { say(e?.code === 'declined' ? '저장을 취소했습니다.' : e?.code === 'host_unavailable' ? '이 앱에서는 저장할 수 없습니다. 컴퓨터의 크롬이나 엣지에서 열어 주세요.' : 'PDF를 만들지 못했습니다. 크롬이나 엣지에서 다시 눌러 주세요.'); }
   b.disabled = false;
 }
-async function copyDoc() {
-  const p = $('#paper');
-  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([p.innerHTML], { type: 'text/html' }), 'text/plain': new Blob([p.innerText], { type: 'text/plain' }) })]); }
-  catch { const s = getSelection(), r = document.createRange(); r.selectNodeContents(p); s.removeAllRanges(); s.addRange(r); if (!document.execCommand('copy')) return say('문서를 선택해 두었습니다. Ctrl+C를 누르세요.'); s.removeAllRanges(); }
-  say('복사했습니다. 한글에서 Ctrl+V를 누르세요.');
-}
-
 // ───────── 누르고 넣을 때 ─────────
 function goTo(id) {
   if (id === 'mt-hol') { const h = calc(S.w, std()).flags.find(f => f.hol); brush = 'h'; if (h) mSel = ymOf(h.hol[0]); id = 'mt-cal'; open.add('absent'); form(); out(); }
@@ -698,7 +691,6 @@ document.addEventListener('click', e => {
     case 'more': more = !more; redo('#more'); break;
     case 'print': print(); break;
     case 'pdf': savePdf(); break;
-    case 'copy': copyDoc(); break;
     default: if (t.closest('#toast') && undo) { const f = undo; undo = null; $('#toast').classList.remove('on'); f(); }
   }
 });
