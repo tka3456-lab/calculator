@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공공부문 비정규직 처우개선(공정수당, 적정임금, 초단시간근로자 등) 계산기</title>
+<meta name="description" content="2027년 학교 기간제근로자 한 사람의 공정수당, 적정임금 부족분, 주휴수당, 연차수당을 계산하는 도구. 직종, 기간, 근로시간 버튼을 누르면 매달 줄 돈과 퇴직할 때 줄 돈이 계산식과 함께 바로 나온다. 기안에 붙일 A4 산출내역서를 PDF로 저장하거나 한글에 붙여 넣을 수 있다.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1412);--band:light-dark(#ffe3dc,#3a2620);--ink:light-dark(#1a1817,#f6ebe7);--mut:light-dark(#5f5450,#c0aea8);--line:light-dark(#dccdc8,#4d3a34);--teal:light-dark(#0b6670,#5cc3cd);--on:light-dark(#fff,#10201f);--red:light-dark(#990f3d,#ff8fae);--soft:light-dark(#fbf4f1,#251b18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}h1{font-size:22px;font-weight:800;letter-spacing:-.02em}h2{font-size:17px;font-weight:700;line-height:1.4}
+.in{max-width:1180px;margin:auto;padding-inline:max(16px,2.5vw)}
+button,input,select{font:inherit;color:inherit}
+button{min-height:46px;padding:8px 16px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-weight:700;cursor:pointer}
+button:hover{border-color:var(--teal)}button[aria-pressed=true],button.main{background:var(--teal);color:var(--on);border-color:var(--teal)}
+button:disabled{cursor:default;border-color:transparent}
+button.bare{border-color:transparent;background:transparent;color:var(--teal);padding-inline:8px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--mut);border-radius:8px;background:var(--bg)}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--teal);flex:none;margin:0}
+label{display:block;font-size:14px}label.ck{display:flex;gap:10px;align-items:center;min-height:44px}
+header{padding-block:12px}header .in,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}header h1{margin-right:auto;font-size:19px;line-height:1.3;word-break:keep-all}
+#top{position:sticky;top:0;z-index:5;background:var(--teal);color:var(--on)}
+#top .in{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding-block:14px 16px}
+#top p{font-size:15px;font-weight:700}#top strong{display:block;font-size:clamp(25px,4.4vw,46px);line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#top .err{grid-column:1/-1;font-size:20px;font-weight:700}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:12px 44px;padding-block:24px 48px;align-items:start}
+.q{padding-bottom:20px}.q h2{margin-bottom:8px}.q>*+.g{margin-top:10px}
+.b{display:flex;flex-wrap:wrap;gap:8px}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.b .own{width:112px}.b .own input{text-align:center}
+.sub{background:var(--soft);border-radius:8px;padding:14px;margin-top:10px}.sub h3{margin:0 0 10px;font-size:15px}.sub .g+.g,.sub .g+button{margin-top:10px}
+.note{font-size:14px;color:var(--mut);margin-top:6px}
+.bad{border-color:var(--red)!important;outline:2px solid var(--red)}
+.card{padding:16px 0;border-top:1px solid var(--line)}.ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.ch span{font-size:14px;color:var(--mut)}.ch strong{margin-left:auto}
+.card h3{margin:0;font-size:17px;font-weight:700}.card strong{font-size:25px;line-height:1.2;color:var(--teal);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.card>p{font-size:15px;color:var(--mut)}.card .hold{color:var(--red);font-weight:700}
+.grp{font-size:20px;font-weight:800;padding-bottom:8px;border-bottom:2px solid var(--ink)}.grp+.card,.grp+.b+.card{border-top:0}*+.grp{margin-top:20px}.grp+.b{padding-top:12px}.b.mo button{min-height:40px;padding:4px 12px}
+.eq{display:flex;justify-content:space-between;align-items:flex-start;gap:4px 16px;margin-top:10px}.eq>div{display:flex;flex-wrap:wrap;gap:6px 8px}.eq em{display:inline-flex;gap:8px;font-style:normal}.eq i{font-style:normal;color:var(--mut);font-size:17px;line-height:1.35}
+.eq b{display:block;font-size:17px;font-weight:600;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}.eq small{display:block;font-size:13px;color:var(--mut);line-height:1.35}.eq p{flex:none;text-align:right;max-width:45%}.eq:not(.fin) p b{font-weight:700}.eq.fin strong{display:block}.eq p>:first-child:before{content:"= ";font-weight:400;font-size:17px;color:var(--mut)}
+.eq:not(.fin){padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.chk{list-style:none;margin:18px 0 0;padding:12px 14px;background:var(--band);border-radius:8px;font-size:15px}.chk li+li{margin-top:8px}.chk b{display:block;margin-bottom:4px}.chk button{min-height:32px;padding:0 6px;font-size:14px;color:var(--red)}
+.mkh{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px}
+.mk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:14px}.mk button{min-height:46px;padding:2px 0;font-weight:500;line-height:1.15}.mk button:disabled{background:transparent;color:var(--mut)}.mk small{display:block;font-size:12px;min-height:14px;white-space:nowrap}.mk .ho{color:var(--red)}
+.mk .k-a{background:var(--red);border-color:var(--red);color:var(--bg);font-weight:700}.mk .k-v,.mk .k-h{background:var(--band);font-weight:700;color:var(--ink)}.mk .k-p{background:var(--teal);color:var(--on);font-weight:700}
+.scroll{overflow-x:auto}.ot{border-collapse:collapse;width:100%}.ot th{font-size:13px;font-weight:500;text-align:left;padding:4px}.ot td{padding:3px}.ot input{min-height:40px}
+footer{border-top:1px solid var(--line);padding-block:10px 40px;font-size:14px;color:var(--mut)}summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;font-weight:700}footer label{color:var(--ink)}
+.qh{display:flex;justify-content:space-between;align-items:center;margin:-9px 0 0}.q .qh h2{margin:0}button.add{border-style:dashed;color:var(--teal)}.seg{display:flex;margin-right:auto}.seg button{border-radius:0;min-width:84px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;border-left:0}#docM:not(:empty){margin:14px 0}.bar+#docM:empty{margin-top:14px}
+.doc{padding-block:22px 48px}.doc .g{max-width:640px;margin-bottom:12px}.sheet{overflow-x:auto;margin-top:18px;background:var(--soft);padding:20px;border-radius:8px}
+#paper{width:794px;padding:45px;margin:auto;background:#fff;color:#000;color-scheme:light;box-shadow:0 1px 6px #0003}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;display:none;gap:14px;align-items:center;max-width:92vw;z-index:9}#toast.on{display:flex}#toast button{background:transparent;color:inherit;border-color:currentColor;min-height:36px;white-space:nowrap}
+@media(max-width:860px){.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){#top .in{gap:0 12px;padding-block:10px}#top p{font-size:13px}button{padding-inline:13px}.sheet{padding:8px}header h1{width:100%}}
+@page{size:A4 portrait;margin:12mm}
+@media print{body{background:#fff}header,#top,#v-calc,footer,#docCtl,#toast{display:none!important}#v-doc[hidden]{display:block!important}.doc,.sheet,.in{padding:0;margin:0;background:none;max-width:none;overflow:visible}#paper{width:auto;padding:0;box-shadow:none}}
+</style></head><body>
+<header><div class="in"><h1>공공부문 비정규직 처우개선(공정수당, 적정임금, 초단시간근로자 등) 계산기</h1><button data-view="calc">계산하기</button><button data-view="sheet">내역서</button></div></header>
+<div id="top" role="status"><div class="in" id="topIn"></div></div>
+<main>
+<section id="v-calc" class="in calc"><div id="edit"></div><div id="res"></div></section>
+<section id="v-doc" class="in doc" hidden>
+  <div id="docCtl"><div class="row bar"><div class="seg"><button data-view="mon">한 달</button><button data-view="doc">전체</button></div><button class="main" id="pdf">PDF 저장</button><button id="print">인쇄</button><button id="copy">한글에 붙여넣기용 복사</button></div>
+    <div class="b mo" id="docM"></div>
+    <div class="g"><label>기관명<input id="d-org" autocomplete="off"></label><label>성명 또는 직종<input id="d-name" autocomplete="off"></label></div></div>
+  <div class="sheet"><div id="paper"></div></div>
+</section>
+</main>
+<footer><div class="in"><details id="std"><summary>기준 금액</summary><div class="g" id="stdG" style="padding-bottom:12px"></div></details><p>공정수당 및 적정임금 등 주요 기준 계획(광주청사, 2026. 12.) 기준. 10원 미만 버림. 세금·보험료 떼기 전 금액.</p></div></footer>
+<div id="toast" role="status"><span></span><button hidden>되돌리기</button></div>
+<script>
+// ───────── 날짜 도구 (모두 '일 번호'로 계산해 시간대 오차를 막음) ─────────
+const dn = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / 864e5);
+const pd = s => { const r = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); if (!r) return null; const y = +r[1]; return y < 2020 || y > 2040 ? null : dn(y, +r[2], +r[3]); };
+const ymd = n => { const d = new Date(n * 864e5); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; };
+const dow = n => (((n + 4) % 7) + 7) % 7; // 0=일요일
+const dim = (y, m) => dn(y, m + 1, 1) - dn(y, m, 1);
+const ymOf = n => { const [y, m] = ymd(n); return y * 12 + m - 1; };
+const ymStr = k => `${Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, '0')}`;
+const ymKo = k => `${Math.floor(k / 12)}. ${k % 12 + 1}.`;
+const ymNum = s => { const r = /^(\d{4})-(\d\d)$/.exec(s || ''); return r ? +r[1] * 12 + +r[2] - 1 : null; };
+const dko = n => ymd(n).map(x => x + '.').join(' ');
+// 시작일부터 꽉 찬 m개월이 끝나는 날 (역월 기준)
+const endOf = (s, m) => { const [y, mo, d] = ymd(s), k = y * 12 + mo - 1 + m, Y = Math.floor(k / 12), M = k % 12 + 1, L = dim(Y, M); return d > L ? dn(Y, M, L) : dn(Y, M, d) - 1; };
+const span = (s, e) => { let m = 0; while (m < 240 && endOf(s, m + 1) <= e) m++; return { m, d: e - (m ? endOf(s, m) : s - 1) }; };
+
+// ───────── 숫자 도구 ─────────
+const f10 = x => Math.floor((x + 1e-6) / 10) * 10; // 10원 미만 절사
+const won = n => Math.round(n).toLocaleString('ko-KR');
+const won2 = n => n.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = (v, d = 0) => { if (v === '' || v == null) return d; const n = Number(String(v).replace(/,/g, '')); return Number.isFinite(n) && n >= 0 ? n : d; };
+const badNum = v => !(v === '' || v == null) && !(/\d/.test(v) && Number(String(v).replace(/,/g, '')) >= 0);
+const blank = v => v === '' || v == null;
+const r2 = x => String(Math.round(x * 100) / 100);
+
+const START27 = dn(2027, 1, 1);
+const DEF = { hourly: 12626, monthly: 2638840, bands: [382000, 846000, 1260000, 1622000, 2055000, 2488000], hours: 209 };
+const BAND = ['1~2개월 미만', '3~4개월 미만', '5~6개월 미만', '7~8개월 미만', '9~10개월 미만', '11~12개월 미만'];
+const bandIx = m => Math.min(5, Math.floor(m / 2));
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+const EMPLOY = { fixed: '기간제 (학교가 직접 채용)', perm: '무기계약직', agency: '용역업체 소속', free: '위탁계약을 맺은 사람 (외부강사 등)', teacher: '기간제 교원', private: '사립학교 근로자', job: '직접일자리사업 참여자' };
+const NOTWHY = {
+  perm: '무기계약직은 대상이 아닙니다.', agency: '용역업체 소속은 대상이 아닙니다.', free: '위탁계약은 대상이 아닙니다.', teacher: '기간제 교원은 대상이 아닙니다.', private: '사립학교는 대상이 아닙니다.', job: '일자리사업 참여자는 대상이 아닙니다.'
+};
+// 공휴일 2027. 1.~2028. 3. (달력 표시와 확인 안내용. 날수에서 자동으로 빼지 않음)
+const HOLI = new Set('0101 0206 0207 0208 0209 0301 0501 0503 0505 0513 0606 0717 0719 0815 0816 0914 0915 0916 1003 1004 1009 1011 1225 1227'.split(' ').map(x => dn(2027, +x.slice(0, 2), +x.slice(2))).concat([[1, 1], [1, 26], [1, 27], [1, 28], [3, 1]].map(x => dn(2028, ...x))));
+// 달력에 표시한 날: a 결근, v 방학·무급휴가, h 일하지 않은 공휴일(무급), p 유급휴가
+const MARK = { a: '결근', v: '방학·무급휴가', h: '쉬는 공휴일(무급)', p: '유급휴가' };
+const iso = n => { const [y, m, d] = ymd(n); return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
+const PAYKIND = { std: 'Ⅰ유형·Ⅱ유형·생활임금', unsure: '잘 모르겠어요', other: '그 외 (사업부서가 따로 정함)' };
+const BANDL = ['1개월 이상~2개월 미만', '2개월 이상~4개월 미만', '4개월 이상~6개월 미만', '6개월 이상~8개월 미만', '8개월 이상~10개월 미만', '10개월 이상~12개월 미만'];
+
+const blankWorker = () => ({
+  id: 'w' + Math.random().toString(36).slice(2, 9), name: '', count: 1, employ: 'fixed', kind: 'std', start: '', end: '', last: '', hours: 40,
+  days: [1, 2, 3, 4, 5], pay: 'auto', daily: false, watch: false, watchPay: 'ask', segs: [], prior: [], severance: false, fairManual: '',
+  base: '', baseKind: 'full', seniority: '', duty: '', meal: '', holiday: '', bonus: '', wage: '', job: '', accrued: '', used: '', months: {}, marks: {}, vacOut: false, autoD: false, memo: ''
+});
+
+// 계약 하나를 기간·시간 조각으로
+function pieces(start, last, hours, segs) {
+  const cuts = (segs || []).map(s => ({ from: pd(s.from), h: num(s.hours) })).filter(s => s.from && s.from > start && s.from <= last && s.h > 0).sort((a, b) => a.from - b.from);
+  const out = [{ from: start, h: num(hours) }, ...cuts];
+  return out.map((p, i) => ({ ...p, to: i + 1 < out.length ? out[i + 1].from - 1 : last })).filter(p => p.to >= p.from);
+}
+
+// 공정수당: 근무기간·시간을 넣으면 누적 금액
+function fairAmount(tot, ps, last, S) {
+  const same = ps.every(p => p.h === ps[0].h);
+  const sumD = ps.reduce((a, p) => a + p.to - p.from + 1, 0);
+  const raw = ps.reduce((a, p) => a + p.h * (p.to - p.from + 1), 0) / sumD;
+  const h = Math.min(40, same ? ps[0].h : Math.round(raw));
+  const [y, m] = ymd(last), D = dim(y, m);
+  const avg = same ? '' : `평균 주 소정근로시간 ${raw.toFixed(2)} → ${h}시간(소수 첫째자리 반올림). `;
+  if (tot.m < 1) return { amt: f10(S.bands[0] * tot.d / D * h / 40), h, raw, same, band: -1, D, text: `${avg}(${won(S.bands[0])}원 × ${tot.d}일 ÷ ${D}일) × (${r2(h)}시간 ÷ 40시간)` };
+  const b = bandIx(tot.m);
+  return { amt: f10(S.bands[b] * h / 40), h, raw, same, band: b, D, text: `${avg}${won(S.bands[b])}원(${BAND[b]} 구간) × (${r2(h)}시간 ÷ 40시간)` };
+}
+const addSpan = (a, b) => { let m = a.m + b.m, d = a.d + b.d; if (a.m || a.d) { m += Math.floor(d / 30); d %= 30; } return { m, d }; };
+const spanKo = t => [t.m ? t.m + '개월' : '', t.d ? t.d + '일' : ''].filter(Boolean).join(' ') || '0일';
+
+const holT = a => `근무일에 공휴일(${a.map(d => ymd(d).slice(1).join('. ') + '.').join(', ')})이 있습니다. 쉬었고 무급이면 빼야 합니다.`;
+
+function calc(w, S) {
+  const R = { ok: false, err: '', at: [], flags: [], months: [], fair: { amt: 0, state: 'none', text: '', why: '' }, leave: { amt: 0, text: '', acc: 0, used: 0 }, elig: true };
+  const flag = (t, lv = 'info', at = '') => R.flags.push({ t, lv, at }); // at: 고칠 칸의 id
+  const start = pd(w.start), end = pd(w.end), last = pd(w.last) || end;
+  if (!start || !end) { R.err = '계약 시작일과 종료일을 넣어 주세요.'; return R; }
+  if (end < start) { R.at = ['f-end']; R.err = '계약 종료일이 시작일보다 빠릅니다.'; return R; }
+  if (last < start) { R.at = ['f-last']; R.err = '마지막 근무일이 시작일보다 빠릅니다.'; return R; }
+  if (last > end) { R.at = ['f-last']; R.err = '마지막 근무일이 계약 종료일보다 늦습니다. 연장했다면 계약 종료일을 고치거나 앞 계약으로 나눠 넣어 주세요.'; return R; }
+  const hrs = num(w.hours);
+  if (!hrs || hrs > 40) { R.at = ['f-hours']; R.err = '주 소정근로시간은 0보다 크고 40 이하로 넣어 주세요.'; return R; }
+  const wdays = w.days || [];
+  if (!wdays.length) { R.at = ['wdays']; R.err = '일하는 요일을 하나 이상 골라 주세요.'; return R; }
+  R.ok = true;
+  const bads = [['count', '인원'], ['base', '기본급'], ['seniority', '근속수당'], ['duty', '직무관련수당'], ['meal', '정액급식비'], ['holiday', '명절휴가비'], ['bonus', '정기상여금'], ['wage', '시급'], ['accrued', '연차 발생 일수'], ['used', '사용한 연차 일수'], ['fairManual', '확인받은 공정수당']].filter(([k]) => badNum(w[k])), wrong = bads.map(x => x[1]), wrongAt = bads.map(x => 'f-' + x[0]);
+  for (const [k, o] of Object.entries(w.months || {})) if (Object.values(o).some(badNum)) { wrong.push(`${ymKo(ymNum(k))} 달별 칸`); for (const q in o) if (badNum(o[q])) wrongAt.push(`m-${k}-${q}`); }
+  if ((w.prior || []).some(p => badNum(p.paid))) { wrong.push('이미 준 공정수당'); w.prior.forEach((p, i) => badNum(p.paid) && wrongAt.push(`p${i}-paid`)); }
+  if (wrong.length) { R.at = wrongAt; R.ok = false; R.err = `숫자로 넣어 주세요: ${wrong.join(', ')}`; return R; }
+  if (!blank(w.count) && (num(w.count) < 1 || num(w.count) % 1)) { R.at = ['f-count']; R.ok = false; R.err = '인원은 1 이상의 정수로 넣어 주세요.'; return R; }
+  if (hrs / wdays.length > 24) { R.at = ['wdays']; R.ok = false; R.err = '요일 수에 비해 주 소정근로시간이 너무 깁니다. '; return R; }
+  const ps = pieces(start, last, w.hours, w.segs);
+  if ((w.segs || []).length > ps.length - 1) flag('바뀐 날이나 시간이 비어 있어 근로시간 변경을 넣지 않았습니다.', 'check', 's0-from');
+  if (hrs / wdays.length > 12) flag(`하루 ${r2(hrs / wdays.length)}시간입니다. 요일이 맞나요?`, 'check', 'wdays');
+  if ((w.segs || []).some(s => num(s.hours) > 40)) { R.at = w.segs.map((s, i) => num(s.hours) > 40 ? `s${i}-hours` : '').filter(Boolean); R.ok = false; R.err = '바뀐 주 소정근로시간은 40 이하로 넣어 주세요.'; return R; }
+  const cSpan = span(start, end), aSpan = span(start, last);
+  const over1y = !w.daily && cSpan.m >= 12;
+  const short = hrs < 15;
+  const hourly = w.pay === 'hour' || (w.pay !== 'month' && (short || w.daily || cSpan.m < 1));
+  Object.assign(R, { start, end, last, ps, cSpan, aSpan, over1y, short, hourly, lastYm: ymOf(last) });
+
+  if (w.employ !== 'fixed') { R.elig = false; R.fair.why = NOTWHY[w.employ]; flag(R.fair.why + ' 모든 금액을 0원으로 두었습니다.'); return R; }
+  if (w.kind === 'other') { R.elig = false; R.fair.why = '담당 사업부서의 운영계획을 따릅니다.'; flag(R.fair.why + ' 담당 부서에 확인하기 전이라 0원으로 두었습니다.', 'check'); return R; }
+
+  if (w.kind === 'unsure') flag('지급 대상인지 사업부서에 먼저 확인하세요. 아래는 대상일 때의 금액입니다.', 'check', 'f-kind');
+  const hAt = d => { let h = ps[0].h; for (const p of ps) if (d >= p.from) h = p.h; return h; };
+  const base = num(w.base), extra = num(w.seniority) + num(w.duty) + num(w.meal);
+  const wage = blank(w.wage) ? S.hourly : num(w.wage);
+  const rate = Math.max(wage, S.hourly);
+  const bonus = cSpan.m >= 12 ? num(w.bonus) : 0;
+  if (!hourly && cSpan.m < 12 && num(w.bonus)) flag('1년 미만 계약자는 정기상여금 대상이 아니어서 통상시급 계산에서 뺐습니다.');
+  // 기본급: 임금표(주 40시간) 금액이면 시간 비율로 줄이고, 계약서의 실제 금액이면 그대로 씀
+  const real = w.baseKind === 'real', baseAt = h => real ? (h === hrs ? base : f10(base * h / hrs)) : f10(base * h / 40);
+  const fixedAt = h => baseAt(h) + extra;
+  const topAt = h => Math.max(0, f10(S.monthly * h / 40) - fixedAt(h));
+  // 시간급 통상임금
+  const ordinary = h => {
+    if (hourly) return { v: rate, parts: null, text: `시간급 ${won(rate)}원` };
+    const parts = [fixedAt(h), topAt(h), num(w.holiday) / 12, bonus / 12], sum = parts.reduce((a, b) => a + b, 0), H = S.hours * h / 40;
+    return { v: sum / H, parts, sum, H, h, text: `(정액임금 ${won(parts[0])} + 적정임금 보전 ${won(parts[1])}${parts[2] ? ` + 명절휴가비 월할 ${won(parts[2])}` : ''}${parts[3] ? ` + 상여금 월할 ${won(parts[3])}` : ''}) ÷ ${r2(H)}시간 = ${won2(sum / H)}원` };
+  };
+  R.ordinary = ordinary(hAt(last));
+  if (ps.some(p => (p.h < 15) !== short)) flag('주 15시간을 넘나드는 계약입니다. 처음 시간을 기준으로 계산했습니다.', 'check');
+  if (hourly && !w.daily && wdays.includes(0)) flag('일요일 근무자는 주휴일이 다른 요일이라 주휴일수가 다를 수 있습니다.', 'check', 'wdays');
+  if (w.daily && start < START27) flag('2026년 일용 날수는 고른 요일로 셌습니다.', 'check');
+
+  // 달력에 표시한 날 (근무기간 안, 2027년부터)
+  const mk = new Map(); for (const k in w.marks || {}) { const d = pd(k); if (d && d >= start && d >= START27 && d <= last && MARK[w.marks[k]]) mk.set(d, w.marks[k]); }
+  const gone = d => mk.get(d) === 'a' || mk.get(d) === 'v' || mk.get(d) === 'h', hasMk = t => [...mk.values()].includes(t);
+  R.mk = mk;
+
+  // ── 달마다: 임금, 적정임금 보전, 주휴, 연장 등 ──
+  let usedOT = false, cutDays = false, anyMix = false;
+  for (let k = ymOf(Math.max(start, START27)); k <= ymOf(last); k++) {
+    const y = Math.floor(k / 12), mo = k % 12 + 1, D = dim(y, mo), a = Math.max(start, START27, dn(y, mo, 1)), b = Math.min(last, dn(y, mo, D));
+    const o = (w.months || {})[ymStr(k)] || {}, n = b - a + 1;
+    if (num(o.d) > n) flag(`${ymKo(k)} 일수가 계약기간에 든 ${n}일보다 많아 ${n}일로 계산했습니다.`, 'check', `m-${ymStr(k)}-d`);
+    const mp = ps.map(p => ({ h: p.h, d: Math.min(p.to, b) - Math.max(p.from, a) + 1 })).filter(p => p.d > 0);
+    if (mp.length > 1) anyMix = true;
+    const h1 = mp[mp.length - 1].h, M = { k, D, n, a, b, h: h1, segs: mp, juhu: 0, juhuDays: 0, ot: 0, text: {} };
+    if (hourly) {
+      let cnt = 0, sumH = 0;
+      for (let d = a; d <= b; d++) if (wdays.includes(dow(d)) && !gone(d)) { cnt++; (M.workD ||= []).push(d); sumH += hAt(d) / wdays.length; }
+      M.auto = cnt; M.days = blank(o.d) ? cnt : Math.min(n, num(o.d));
+      const perDay = cnt ? sumH / cnt : h1 / wdays.length, H = M.days === cnt ? sumH : M.days * perDay;
+      if (M.days < cnt) cutDays = true;
+      Object.assign(M, { H, perDay: cnt ? sumH / cnt : h1 / wdays.length, rate, hourWage: wage });
+      M.wage = f10(wage * H); M.ref = f10(S.hourly * H); M.top = Math.max(0, M.ref - M.wage);
+      M.text.wage = `${won(wage)}원 × ${r2(perDay)}시간 × ${M.days}일`;
+      M.text.top = M.top ? `${won(S.hourly)}원 × ${r2(perDay)}시간 × ${M.days}일 − ${won(M.wage)}원` : '시급이 적정임금 이상이라 추가 없음';
+      if (!w.daily) {
+        // 지침 예시 방식: 근로관계 중에 있는 일요일 수(그 주에 근무일이 있어야 함)
+        const suns = [];
+        for (let d = a; d <= b; d++) if (dow(d) === 0) { let has = false, miss = false; for (let q = d - 6; q <= d; q++) if (q >= start && wdays.includes(dow(q))) { if (mk.get(q) === 'a') miss = true; else if (!mk.has(q)) has = true; } if (has && !miss) suns.push(d); }
+        M.sunD = suns; M.autoJ = suns.length; M.juhuDays = blank(o.j) ? suns.length : num(o.j);
+        const hh = suns.length ? suns.reduce((s, d) => s + Math.min(40, hAt(d)), 0) / suns.length : h1;
+        M.hh = hh; M.juhu = f10(rate * hh / 5 * M.juhuDays);
+        M.text.juhu = `${won(rate)}원 × ${r2(hh / 5)}시간(주 ${r2(hh)}시간 ÷ 5) × ${M.juhuDays}일`;
+        if (w.watch && w.watchPay === 'no') { M.juhu = 0; M.text.juhu = '감시·단속적 근로 승인으로 미지급 처리'; }
+      }
+    } else {
+      let off = 0; for (let d = a; d <= b; d++) if (gone(d)) off++;
+      M.auto = n - off; M.days = blank(o.d) ? M.auto : Math.min(n, num(o.d));
+      if (M.days < n) cutDays = true;
+      const ratio = M.days / D, W = f => mp.reduce((s, p) => s + f(p.h) * p.d / n, 0);
+      M.fix = W(fixedAt); M.fixes = mp.map(p => ({ v: fixedAt(p.h), base: baseAt(p.h), d: p.d, h: p.h })); M.hAvg = W(h => h);
+      M.wage = f10(W(fixedAt) * ratio); M.ref = f10(W(h => S.monthly * h / 40) * ratio); M.top = Math.max(0, M.ref - M.wage);
+      const hx = mp.length > 1 ? '(날짜별 근로시간 비례)' : h1 < 40 ? ` × ${r2(h1)}/40` : '', dx = M.days === D ? '' : ` × ${M.days}일 ÷ ${D}일`;
+      M.text.wage = `정액임금 ${won(W(fixedAt))}원${dx}`;
+      M.text.top = `${won(S.monthly)}원${hx || dx ? `${hx}${dx} = ${won(M.ref)}원` : ''} − ${won(M.wage)}원`;
+    }
+    const e = num(o.e), g = num(o.g), y2 = num(o.y);
+    if (y2 > 8 && !w.watch) flag('휴일에 하루 8시간을 넘긴 시간은 2배로 줘야 하는데, 모두 1.5배로 계산했습니다.', 'check', `m-${ymStr(k)}-y`);
+    if (e || g || y2) {
+      usedOT = true; M.T = ordinary(h1); const T = M.T.v, x = w.watch ? 1 : 1.5;
+      M.otH = e * x + y2 * x + g * .5; M.otT = [e && `연장 ${r2(e)}시간${x > 1 ? ' × 1.5' : ''}`, g && `야간 ${r2(g)}시간 × 0.5`, y2 && `휴일 ${r2(y2)}시간${x > 1 ? ' × 1.5' : ''}`].filter(Boolean).join(' + ');
+      M.ot = f10(T * (e * x + y2 * x + g * .5));
+      M.text.ot = `통상시급 ${won2(T)}원 × (` + [e && `연장 ${r2(e)}h×${x}`, g && `야간 ${r2(g)}h×0.5`, y2 && `휴일 ${r2(y2)}h×${x}`].filter(Boolean).join(' + ') + ')';
+    }
+    R.months.push(M);
+  }
+  const juhuAny = R.months.some(m => m.juhu);
+  R.hold = w.watch && w.watchPay === 'ask' && juhuAny; // 급여에서는 보류
+  if (R.hold) flag('감시·단속적 근로자의 주휴수당은 지침에 없습니다. 노동정책과 확인 전이라 합계에서 뺐습니다.', 'check', 'f-watchPay');
+  if (!hourly && !base) flag('기본급을 넣어 주세요. 비어 있으면 적정임금 전액이 부족분으로 나옵니다.', 'check', 'f-base');
+  if (anyMix) flag('월중에 시간이 바뀐 달은 날짜 비율로 계산했습니다. (지침에 예시 없음)', 'check');
+  if (usedOT && !hourly && hrs < 40) flag('단시간 통상시급은 209시간을 시간 비율로 줄여 나눴습니다. (지침에는 주 40시간 식만 있음)', 'check');
+  if (usedOT && w.watch) flag('감시·단속적 근로자는 연장·휴일 가산(50%)을 빼고 야간 가산만 더했습니다.');
+
+  // ── 연차수당 (퇴직할 때) ──
+  {
+    let acc = 0, lost = 0;
+    if (!w.daily) for (let m = 1; m <= 11 && endOf(start, m) < last; m++) {
+      if (short && endOf(start, m) + 1 <= START27) continue;
+      let miss = false; for (const [d, t] of mk) if (d > (m > 1 ? endOf(start, m - 1) : start - 1) && d <= endOf(start, m) && wdays.includes(dow(d)) && (t === 'a' || t === 'v' && w.vacOut)) miss = true;
+      if (miss) lost++; else acc++;
+    }
+    R.leave.auto = acc; R.leave.lost = lost; R.leave.acc = blank(w.accrued) ? acc : num(w.accrued); R.leave.used = num(w.used);
+    const left = Math.max(0, R.leave.acc - R.leave.used), h = Math.min(40, hAt(last)), T = R.ordinary.v;
+    R.leave.h = h; if (last >= START27) { R.leave.amt = f10(T * h / 5 * left); R.leave.left = left; R.leave.text = `${hourly ? won(T) : won2(T)}원 × ${r2(h / 5)}시간(주 ${r2(h)}시간 ÷ 5) × ${left}일(발생 ${R.leave.acc} − 사용 ${R.leave.used})`; }
+    if (num(w.used) > R.leave.acc) flag('쓴 연차가 생긴 연차보다 많습니다.', 'check', 'f-used');
+    if (blank(w.accrued) && !w.daily) {
+      if (span(start, last).m >= 12 && endOf(start, 12) < last) flag('1년을 넘기면 연차가 더 생깁니다. 생긴 연차를 직접 넣어 주세요.', 'check', 'f-accrued');
+      if (short && start < START27) flag('초단시간 연차는 2027. 1. 1. 이후 생긴 것만 셌습니다. 2026년분은 노동정책과에 확인하세요.', 'check', 'f-accrued');
+      if (hasMk('v') && !w.vacOut && acc) flag('방학이 낀 달도 연차가 생긴 것으로 셌습니다. (지침에 예시 없음)', 'check', 'f-vacOut');
+      if (cutDays && acc) flag('빠진 날이 있는 달은 만근이 아닐 수 있습니다. 연차 발생 일수를 확인해 주세요.', 'info', 'f-accrued');
+    }
+  }
+
+  // ── 공정수당 ──
+  const F = R.fair; F.last = last;
+  const cap = t => { F.why = t; };
+  if ((w.prior || []).some(p => p.rel === 'renew') && blank(w.accrued) && !w.daily) flag('재계약이면 연차도 이어서 셉니다. 생긴 연차를 직접 넣어 주세요.', 'check', 'f-accrued');
+  if (over1y) cap('1년 이상 계약은 공정수당이 없습니다.');
+  else if (last < START27) cap('2027. 1. 1. 전에 끝나면 공정수당이 없습니다.');
+  else if (w.severance) cap('퇴직금을 주면 공정수당이 없습니다.');
+  else {
+    // 같은 기관의 앞 계약 합산
+    const list = (w.prior || []).map(p => ({ ...p, s: pd(p.start), e: pd(p.end), h: num(p.hours) })).sort((a, b) => (a.s || 0) - (b.s || 0));
+    let tot = { m: 0, d: 0 }, cont = { m: 0, d: 0 }, all = [], paid = 0, notes = [], bad = false, i = 0;
+    const use = [];
+    let nextStart = start, hired = start;
+    for (const p of [...list].reverse()) { // 뒤에서부터: 재계약으로 이어진 계약은 연도와 상관없이 포함
+      if (!p.s || !p.e || p.e < p.s || !p.h || p.h > 40) { flag('앞 계약의 날짜와 시간을 모두 넣어 주세요.', 'check', 'prior'); continue; }
+      if (p.e >= nextStart) { flag('앞 계약 기간이 겹칩니다. 날짜를 확인하세요.', 'check', 'prior'); continue; }
+      const renew = p.rel === 'renew';
+      if (!renew && ymd(p.s)[0] !== ymd(hired)[0]) { flag(`${dko(p.s)}에 채용한 앞 계약은 채용한 해가 달라 합산하지 않았습니다.`, 'check', 'prior'); continue; }
+      if (!renew && span(p.s, p.e).m >= 12) { flag('1년 이상인 앞 계약은 합산하지 않았습니다.', 'check', 'prior'); continue; }
+      if (!renew && p.e < START27) { flag('2026년에 끝난 앞 계약은 합산하지 않았습니다. (지침에 예시 없음)', 'check', 'prior'); continue; }
+      use.unshift({ ...p, renew }); nextStart = p.s; if (renew) hired = p.s;
+    }
+    for (const p of use) {
+      const sp = span(p.s, p.e); tot = addSpan(tot, sp); cont = p.renew ? addSpan(cont, sp) : { m: 0, d: 0 };
+      all.push({ from: p.s, to: p.e, h: p.h });
+      if (!p.renew) {
+        const auto = Math.max(0, fairAmount(tot, all, p.e, S).amt - paid), got = blank(p.paid) ? auto : num(p.paid);
+        paid += got; notes.push({ s: p.s, e: p.e, got });
+      }
+    }
+    let cur = aSpan;
+    if (w.daily) {
+      // 일용: 하루 단위 계약을 맺은 일수
+      let c = 0; for (let k = ymOf(start); k <= ymOf(last); k++) { const o = (w.months || {})[ymStr(k)] || {}; let q = 0; const [Y, Mo] = [Math.floor(k / 12), k % 12 + 1]; for (let d = Math.max(start, dn(Y, Mo, 1)); d <= Math.min(last, dn(Y, Mo, dim(Y, Mo))); d++) if (wdays.includes(dow(d)) && !gone(d)) q++; c += blank(o.d) ? q : Math.min(Math.min(last, dn(Y, Mo, dim(Y, Mo))) - Math.max(start, dn(Y, Mo, 1)) + 1, num(o.d)); }
+      cur = { m: Math.floor(c / 30), d: c % 30 }; F.dailyDays = c;
+      if (c >= 30) flag('일용 30일을 1개월로 바꿔 계산했습니다. (지침에 예시 없음)', 'check');
+    }
+    tot = use.length ? addSpan(tot, cur) : cur; cont = addSpan(cont, cur); all = [...all, ...ps];
+    F.tot = tot; F.parts = [...use.map(p => ({ s: p.s, e: p.e, sp: span(p.s, p.e) })), { s: start, e: last, sp: cur }]; F.notes = notes;
+    if (use.length && !all.every(p => p.h === all[0].h)) flag('앞 계약과 시간이 달라 전체 평균 시간을 썼습니다. (지침에 예시 없음)', 'check');
+    if (use.some(p => p.renew) && cont.m >= 12) {
+      F.state = 'check'; F.why = '재계약으로 1년 이상 이어졌습니다. 퇴직금을 주면 공정수당은 없습니다.';
+      flag(F.why + (short ? ' 주 15시간 미만이면 퇴직금이 없을 수 있으니 확인하세요.' : ''), 'check', 'f-severance');
+    } else if (!(tot.m || tot.d)) cap('근로일수가 0일입니다.');
+    else {
+      const A = fairAmount(tot, all, last, S);
+      F.gross = A.amt; F.paid = paid; F.amt = Math.max(0, A.amt - paid); F.state = 'ok'; F.h = A.h; F.A = A;
+      F.text = A.text + (paid ? ` = ${won(A.amt)}원 − 이미 준 ${won(paid)}원` : '');
+      F.why = `근무기간 ${use.length ? '합산 ' : w.daily ? '일용 ' : ''}${spanKo(tot)}`;
+      if (tot.m >= 12) {
+        F.state = 'check';
+        if (blank(w.fairManual)) { F.why += ' (지급표에 없는 기간)'; flag('합산 12개월 이상은 지급표에 없습니다. 노동정책과 확인 전이라 합계에서 뺐습니다.', 'check', 'f-fairManual'); }
+        else { F.amt = num(w.fairManual); F.manual = true; F.state = 'ok'; F.text = '확인받은 금액을 직접 입력'; }
+      }
+      if (paid > A.amt) flag('이미 준 공정수당이 합산 금액보다 많습니다.', 'check', 'prior');
+    }
+  }
+  if (hasMk('v') && F.amt) flag("공정수당 근무기간에서 방학을 빼지 않았습니다. 빼야 하는지 노동정책과에 확인하세요.", 'check', 'mt-cal');
+  if (!hourly && [...mk].some(([d, t]) => t === 'a' && wdays.includes(dow(d)) && !gone(d + (7 - dow(d)) % 7))) flag('결근한 주의 일요일도 무급이면 달력에서 함께 눌러 주세요.', 'check', 'mt-cal');
+  if (last >= dn(2028, 1, 1)) flag('2028년분도 2027년 금액으로 계산했습니다. 바뀌면 아래 [기준 금액]을 고쳐 2028년 달만 다시 만드세요.', 'check');
+  // 넣은 값이 서로 맞는지
+  const y1 = endOf(start, 12) - end; if (!over1y && !w.daily && cSpan.m === 11 && y1 <= 3) flag(`1년에서 ${y1}일 모자란 계약입니다. 1년 계약이면 종료일이 ${dko(end + y1)}이고 공정수당이 없습니다.`, 'check', 'f-end');
+  if (!w.daily && (dow(start) + 6) % 7 + end - start <= 6) { let c = 0; for (let d = start; d <= end; d++) if (wdays.includes(dow(d))) c++; const x = hrs / wdays.length * c; if (x < hrs - .01) flag(`계약기간에 일하는 시간은 ${r2(x)}시간인데 주 ${r2(hrs)}시간으로 계산했습니다. 시간이 맞나요?`, 'check', 'f-hours'); }
+  if (hourly && short && !w.daily && !w.watch) { const hol = []; for (let d = Math.max(start, START27); d <= last; d++) if (HOLI.has(d) && wdays.includes(dow(d)) && !mk.has(d)) hol.push(d); if (hol.length) { flag(holT(hol), 'check', 'mt-hol'); R.flags[R.flags.length - 1].hol = hol; } }
+  if (!over1y && !w.daily && cSpan.m >= 11) flag('정부 가이드라인은 11개월~1년 미만 계약을 1년 이상 계약으로 보완하도록 하고 있습니다.');
+  if (short) flag('초단시간 채용은 원칙적으로 금지이며, 꼭 필요하면 사전심사를 거쳐야 합니다. (정부 가이드라인 3-2-3)');
+  return R;
+}
+
+// ───────── 산출식 블록 ─────────
+// 칸 하나 = { n: 실제 계산값, t: 보이는 글자, l: 이름 }. 줄 하나 = 칸과 기호를 번갈아 놓은 것.
+// line.f 가 참이면 그 줄에서 10원 미만을 버림. 검사 스크립트가 n만 다시 계산해 res와 맞는지 확인함.
+const T_ = (n, t, l) => ({ n, t, l }), W_ = (n, l) => T_(n, won(n) + '원', l), H_ = h => T_(h / 40, `${r2(h)} ÷ 40`, `주 ${r2(h)}시간 비율`);
+const plus = a => a.flatMap((x, i) => i ? ['+', x] : [x]);
+const lineVal = L => { let sum = 0, cur = null, sign = 1, op = null; for (const x of L.x) { if (typeof x === 'string') { if (x === '+' || x === '−') { sum += sign * cur; cur = null; sign = x === '+' ? 1 : -1; op = null; } else op = x; } else cur = cur === null ? x.n : op === '÷' ? cur / x.n : cur * x.n; } return sum + sign * cur; };
+const L_ = (name, x, f = true) => { const L = { name, x, f }; L.raw = lineVal(L); L.res = f ? f10(L.raw) : L.raw; return L; };
+function hourRate(T) { // 월급을 1시간 값으로 바꾸기
+  if (!T.parts) return [];
+  const names = ['월 정액임금', '적정임금 부족분', '명절휴가비 ÷ 12', '정기상여금 ÷ 12'], p = T.parts.map((v, i) => W_(v, names[i])).filter(x => x.n > 0);
+  const a = p.length ? p : [W_(0, '월 정액임금')], out = a.length > 1 ? [L_('한 달 통상임금', plus(a), false)] : [];
+  const L = L_('1시간 통상임금', [W_(T.sum, '한 달 통상임금'), '÷', T_(T.H, `${r2(T.H)}시간`, T.h < 40 ? `한 달 시간 (209 × ${r2(T.h)}/40)` : '한 달 시간')], false); L.dec = true; return [...out, L];
+}
+const rateTile = T => T_(T.v, (T.parts ? won2(T.v) : won(T.v)) + '원', T.parts ? '1시간 통상임금' : '시급');
+function monthCards(w, R, M, S) {
+  const out = [], dayT = T_(M.days / M.D, `${M.days} ÷ ${M.D}`, '유급일수 비율');
+  if (R.hourly) {
+    out.push({ id: 'wage', title: '임금', amt: M.wage, lines: [L_('', [W_(M.hourWage, '시급'), '×', T_(M.perDay, `${r2(M.perDay)}시간`, '하루 근로시간'), '×', T_(M.days, `${M.days}일`, '일한 날')])], base: '적정임금 ➊, Q25, Q27' });
+    out.push({ id: 'top', title: '적정임금 부족분', amt: M.top, why: M.top ? '시급이 기준보다 낮아서 모자란 만큼 채워 줍니다.' : `시급 ${won(M.hourWage)}원이 기준(${won(S.hourly)}원) 이상이라 더 줄 돈이 없습니다.`, lines: M.top ? [L_('기준 금액', [W_(S.hourly, '적정임금 시급'), '×', T_(M.perDay, `${r2(M.perDay)}시간`, '하루 근로시간'), '×', T_(M.days, `${M.days}일`, '일한 날')]), L_('부족분', [W_(M.ref, '기준 금액'), '−', W_(M.wage, '받는 임금')])] : [], base: '적정임금 ➊' });
+    if (!w.daily) out.push({ id: 'juhu', title: '주휴수당', amt: M.juhu, hold: R.hold && M.juhu > 0, why: w.watch && w.watchPay === 'no' ? '감시·단속적 근로자라 주지 않는 것으로 입력했습니다.' : '정해진 날에 빠짐없이 일한 주마다 하루치를 더 줍니다. 하루치는 주 근로시간을 5로 나눈 시간입니다.', lines: w.watch && w.watchPay === 'no' ? [] : [L_('', [W_(M.rate, '시급'), '×', T_(M.hh / 5, `${r2(M.hh / 5)}시간`, `하루치 (주 ${r2(M.hh)}시간 ÷ 5)`), '×', T_(M.juhuDays, `${M.juhuDays}일`, '주휴일')])], base: '초단시간 주휴수당, Q29, Q30' });
+  } else {
+    const lines = [], full = M.days === M.D, one = M.fixes.length === 1, ex = [[num(w.seniority), '근속수당'], [num(w.duty), '직무관련수당'], [num(w.meal), '정액급식비']].filter(x => x[0]).map(x => W_(...x)), base = num(w.base);
+    if (one) {
+      const f = M.fixes[0];
+      if (w.baseKind !== 'real' && f.h < 40 && base) lines.push(L_('기본급', [W_(base, '임금표 기본급'), '×', H_(f.h)]));
+      if (w.baseKind === 'real' && f.base !== base) lines.push(L_('기본급', [W_(base, '계약서 기본급'), '×', T_(f.h / num(w.hours), `${r2(f.h)} ÷ ${r2(num(w.hours))}`, '바뀐 시간 비율')]));
+      if (ex.length || !lines.length) lines.push(L_('한 달 정액임금', plus([W_(f.base, '기본급'), ...ex]), full));
+    } else lines.push(L_('날짜 비율로 평균한 정액임금', plus(M.fixes.map(f => [W_(f.v, `주 ${r2(f.h)}시간일 때`), T_(f.d / M.n, `${f.d} ÷ ${M.n}`, '해당 날수')])).flatMap(x => Array.isArray(x) ? [x[0], '×', x[1]] : [x]), full));
+    if (!full) lines.push(L_('일한 기간만큼', [W_(M.fix, '한 달 정액임금'), '×', dayT]));
+    out.push({ id: 'wage', title: '임금', amt: M.wage, lines, base: '적정임금 ➋, Q24' });
+    const hT = one ? (M.h < 40 ? [H_(M.h)] : []) : [T_(M.hAvg / 40, `${r2(M.hAvg)} ÷ 40`, '날짜로 평균한 시간 비율')], x = [W_(S.monthly, '적정임금 (주 40시간)'), ...[...hT, ...(full ? [] : [dayT])].flatMap(t => ['×', t])];
+    const tl = [L_('기준 금액', x)]; if (M.top) tl.push(L_('부족분', [W_(M.ref, '기준 금액'), '−', W_(M.wage, '받는 월급')]));
+    out.push({ id: 'top', title: '적정임금 부족분', amt: M.top, cmp: [M.wage, M.ref], why: M.top ? '받는 월급이 기준보다 적어서, 모자란 만큼(빨간 부분) 매달 채워 줍니다.' : '받는 월급이 기준 이상이라 더 줄 돈이 없습니다.', lines: tl, base: '적정임금 ➋ ➌ ➍, Q23, Q26' });
+  }
+  if (M.ot) out.push({ id: 'ot', title: '연장·야간·휴일수당', amt: M.ot, why: w.watch ? '감시·단속적 근로자라 연장·휴일 가산 없이 계산합니다. 야간(밤 10시~아침 6시)은 절반을 더 줍니다.' : '1시간 통상임금에 가산율을 곱합니다. 적정임금 부족분도 통상임금에 들어갑니다.', lines: [...hourRate(M.T), L_('수당', [rateTile(M.T), '×', T_(M.otH, `${r2(M.otH)}시간`, M.otT)])], base: '근로계약 유형별 적용 예시 (연장근로수당)' });
+  return out;
+}
+function quitCards(w, R, S) {
+  const F = R.fair, V = R.leave, out = [];
+  out.push({ id: 'leave', title: '연차수당', amt: V.amt, why: V.left ? '한 달을 빠짐없이 일할 때마다 다음 날 연차 1일이 생깁니다. 안 쓰고 남은 날만큼 줍니다.' : w.daily ? '하루 단위 계약이라 연차가 생기지 않는 것으로 계산합니다.' : '남은 연차가 없습니다.', lines: V.left ? [...hourRate(R.ordinary), L_('연차수당', [rateTile(R.ordinary), '×', T_(V.h / 5, `${r2(V.h / 5)}시간`, `하루치 (주 ${r2(V.h)}시간 ÷ 5)`), '×', T_(V.left, `${r2(V.left)}일`, `생긴 ${r2(V.acc)}일 − 쓴 ${r2(V.used)}일`)])] : [], base: '연차수당 산정방법, Q31' });
+  const c = { id: 'fair', title: '공정수당', amt: F.amt, hold: F.state === 'check' && F.amt > 0, why: F.why, lines: [], base: '공정수당 ➊~➐, Q8~Q21' };
+  if (F.A && !F.manual) {
+    const A = F.A; c.why = '1년 미만 계약자가 그만둘 때 한 번 주는 돈입니다. 일한 기간으로 구간을 찾고, 주 근로시간 비율을 곱합니다.'; c.stairs = true;
+    if (!A.same) c.note = `주 근로시간이 바뀌어 전체 기간 평균을 썼습니다. 평균 ${A.raw.toFixed(2)}시간 → 소수 첫째자리에서 반올림해 ${A.h}시간`;
+    c.lines.push(L_(F.paid ? '전체 기간 공정수당' : '', A.band < 0 ? [W_(S.bands[0], '1개월 구간 금액'), '×', T_(F.tot.d / A.D, `${F.tot.d} ÷ ${A.D}`, '일한 날 ÷ 마지막 달 날수'), '×', H_(A.h)] : [W_(S.bands[A.band], BANDL[A.band]), '×', H_(A.h)]));
+    if (F.paid && F.gross >= F.paid) c.lines.push(L_('이번에 줄 돈', [W_(F.gross, '전체 기간 공정수당'), '−', W_(F.paid, '이미 준 공정수당')]));
+  } else if (F.manual) c.why = '합산 12개월 이상이라 확인받은 금액을 그대로 씁니다.';
+  out.push(c); return out;
+}
+
+
+// ───────── 화면 (한 사람) ─────────
+{
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY = 'fairpay27one', OLD = 'fairpay27'; // OLD: 여러 명을 넣던 예전 판의 저장 자료(지우지 않고 읽기만 함)
+const framed = window.top !== window;
+// 직종 버튼: 누르면 그 직종의 보통 조건을 한꺼번에 채움. 월급 금액은 지침 예시에 실린 금액
+const T1 = { start: '2027-03-01', end: '2027-08-31' };
+const JOBS = {
+  cook: ['조리 대체(월급제)', { ...T1, base: 2144500, duty: 70000, meal: 160000 }], day: ['조리 대체(시급제)', { pay: 'hour', start: '2027-03-02', end: '2027-03-02', hours: 8, days: [2], daily: true, autoD: true }],
+  night: ['당직전담원 대체', { ...T1, hours: 6, days: [4], pay: 'hour', watch: true }], fac: ['시설관리직 대체', { start: '2027-03-01', end: '2028-02-29', base: 2144500, meal: 160000 }],
+  own: ['다른 월급제', { ...T1 }], hour: ['다른 시급제', { ...T1, pay: 'hour' }]
+};
+const jobName = w => ['own', 'hour'].includes(w.job) ? '' : JOBS[w.job][0].split('(')[0];
+const HRS = [40, 8, 6];
+const freshW = () => Object.assign(blankWorker(), { job: 'cook' }, JOBS.cook[1]);
+const fresh = () => ({ w: freshW(), view: 'calc', std: { hourly: '', monthly: '', bands: ['', '', '', '', '', ''] }, doc: { org: '' } });
+const str = v => typeof v === 'number' ? v : typeof v === 'string' ? v.slice(0, 200) : '';
+function tidyW(x) { // 저장된 값의 형식을 맞춤
+  const b = blankWorker(), w = { ...b }; for (const k in b) if (x[k] !== undefined) { if (typeof b[k] === 'boolean') w[k] = !!x[k]; else if (typeof b[k] !== 'object') w[k] = str(x[k]); }
+  w.id = b.id; w.count = 1; w.memo = ''; w.kind = x.kind === 'other' ? 'other' : 'std';
+  if (!EMPLOY[w.employ]) w.employ = 'fixed'; if (w.baseKind !== 'real') w.baseKind = 'full'; if (!JOBS[w.job]) w.job = 'own'; if (!['auto', 'month', 'hour'].includes(w.pay)) w.pay = 'auto'; if (!['ask', 'yes', 'no'].includes(w.watchPay)) w.watchPay = 'ask';
+  w.days = Array.isArray(x.days) ? [...new Set(x.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7))].sort() : b.days;
+  w.segs = Array.isArray(x.segs) ? x.segs.slice(0, 20).map(s => ({ from: str(s?.from), hours: str(s?.hours) })) : [];
+  w.prior = Array.isArray(x.prior) ? x.prior.slice(0, 20).map(p => ({ start: str(p?.start), end: str(p?.end), hours: str(p?.hours), rel: p?.rel === 'renew' ? 'renew' : 'new', paid: str(p?.paid) })) : [];
+  if (w.job === 'day' && x.autoD === undefined) w.autoD = true;
+  w.marks = {}; for (const k in (x.marks || {})) if (pd(k) && MARK[x.marks[k]] && Object.keys(w.marks).length < 800) w.marks[k] = x.marks[k];
+  w.months = {}; for (const k in (x.months || {})) if (/^\d{4}-\d\d$/.test(k)) { w.months[k] = {}; for (const q of 'egy') if (x.months[k]?.[q] !== undefined) w.months[k][q] = str(x.months[k][q]); }
+  return w;
+}
+function tidy(o) {
+  if (!o || typeof o !== 'object') return null; const f = fresh(), src = o.w || (Array.isArray(o.list) && (x => x && !x.sample ? x : null)(o.list.find(x => x?.id === o.cur))); if (!src && !o.list) return null;
+  if (src && src.job !== 'lect') f.w = tidyW(src); // 시간강사는 대상이 아니라서 뺀 직종
+  if (o.w && ['doc', 'mon'].includes(o.view)) f.view = o.view;
+  if (o.std) { f.std.hourly = str(o.std.hourly); f.std.monthly = str(o.std.monthly); f.std.bands = f.std.bands.map((_, i) => str(o.std.bands?.[i])); }
+  if (o.doc) f.doc.org = str(o.doc.org);
+  return f;
+}
+const MONEY = ['base', 'seniority', 'duty', 'meal', 'holiday', 'bonus', 'wage', 'fairManual'];
+const comma = v => blank(v) || badNum(v) ? v : num(v).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+let more = false, lastDoc = 'mon'; // 특별한 경우 펼침, 마지막에 본 내역서
+let S, downloads = null, undo = null, mSel = null, brush = 'a', otKey = '';
+const open = new Set(); // 눌러 둔 '해당되면' 버튼
+const std = () => ({ ...DEF, hourly: num(S.std.hourly) || DEF.hourly, monthly: num(S.std.monthly) || DEF.monthly, bands: DEF.bands.map((b, i) => num(S.std.bands[i]) || b) });
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+function say(t, fn) { const e = $('#toast'), b = e.querySelector('button'); e.firstElementChild.textContent = t; b.hidden = !fn; undo = fn; e.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => e.classList.remove('on'), fn ? 9000 : 5000); }
+
+// 해당될 때만 누르는 것: [이름, 켜졌는지, 끄면 지울 것, 켜면 넣을 것]
+const anyO = w => Object.values(w.months).some(o => ['e', 'g', 'y'].some(q => !blank(o[q])));
+const EXTRA = {
+  quit: ['중간에 퇴직', w => !blank(w.last), w => { w.last = ''; }],
+  absent: ['결근·방학·공휴일', w => Object.keys(w.marks).length > 0, w => { w.marks = {}; w.vacOut = false; }],
+  over: ['연장·야간·휴일근무', anyO, w => { w.months = {}; }],
+  leave: ['연차 사용', w => !blank(w.used) || !blank(w.accrued), w => { w.used = w.accrued = ''; }],
+  prior: ['같은 학교에서 앞서 근무', w => w.prior.length > 0, w => { w.prior = []; w.fairManual = ''; }, w => w.prior.push({ start: '', end: '', hours: w.hours, rel: 'new', paid: '' })],
+  segs: ['주 근로시간 변경', w => w.segs.length > 0, w => { w.segs = []; }, w => w.segs.push({ from: '', hours: '' })],
+  bonus: ['명절휴가비', w => !blank(w.holiday) || !blank(w.bonus), w => { w.holiday = w.bonus = ''; }],
+  daily: ['하루 단위 일용', w => w.daily, w => { w.daily = false; }, w => { w.daily = true; }],
+  watch: ['감시·단속적 근로 승인', w => w.watch, w => { w.watch = false; w.watchPay = 'ask'; }, w => { w.watch = true; }],
+  severance: ['퇴직금 받음', w => w.severance, w => { w.severance = false; }, w => { w.severance = true; }],
+  not: ['기간제가 아님', w => w.employ !== 'fixed' || w.kind === 'other', w => { w.employ = 'fixed'; w.kind = 'std'; }]
+};
+const isOn = k => EXTRA[k][1](S.w) || open.has(k);
+const won_ = 'inputmode="numeric" placeholder="0"';
+const I = (k, l, o = '') => `<label>${l}<input id="f-${k}" data-f="${k}" autocomplete="off" ${MONEY.includes(k) ? 'data-won ' : ''}value="${esc(MONEY.includes(k) ? comma(S.w[k]) : S.w[k])}" ${o}></label>`;
+const pick = (attr, list, now) => `<div class="b">${list.map(([v, t]) => `<button ${attr}="${v}" aria-pressed="${String(v) === String(now)}">${t}</button>`).join('')}</div>`;
+function form() {
+  const w = S.w, X = (k, html) => isOn(k) ? `<div class="sub" id="x-${k}"><h3>${EXTRA[k][0]}</h3>${html}</div>` : ''; otKey = '';
+  $('#edit').innerHTML = `
+  <div class="q"><div class="qh"><h2>직종</h2><button class="bare" id="new">새로 계산</button></div>${pick('data-job', Object.entries(JOBS).map(([k, j]) => [k, j[0]]), w.job)}</div>
+  <div class="q"><h2>계약기간</h2><div class="g">${I('start', '시작일', 'type="date"')}${I('end', '종료일', 'type="date"')}</div></div>
+  <div class="q"><h2>1주 근로시간</h2><div class="b">${HRS.map(h => `<button data-hrs="${h}">${h}시간</button>`).join('')}<div class="own"><input id="f-hours" data-f="hours" inputmode="decimal" aria-label="1주 근로시간 직접 입력" placeholder="직접 입력" value="${HRS.includes(num(w.hours)) ? '' : esc(w.hours)}"></div></div></div>
+  <div class="q" id="qDays"><h2>일하는 요일</h2><div class="b" id="wdays">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-day="${d}" aria-pressed="${w.days.includes(d)}">${DAYS[d]}</button>`).join('')}</div></div>
+  <div class="q"><div id="payM"><h2>월급</h2><div class="g">${I('base', '기본급', won_)}${I('duty', '직무관련수당', won_)}${I('meal', '정액급식비', won_)}${I('seniority', '근속수당', won_)}</div>${['cook', 'fac'].includes(w.job) ? '<p class="note">예시 금액입니다. 임금표 금액으로 고치세요.</p>' : ''}<div id="bk" style="margin-top:10px">${pick('data-bk', [['full', '기본급은 주 40시간 기준'], ['real', '기본급은 실제 받는 금액']], w.baseKind)}</div></div>
+    <div id="payH"><h2>시급</h2><div class="g">${I('wage', `적정임금 ${won(std().hourly)}원과 다르면 입력`, `inputmode="numeric" placeholder="${won(std().hourly)}"`)}</div></div></div>
+  <div class="q"><h2>특별한 경우</h2><div class="b">${Object.entries(EXTRA).filter(([k]) => more || isOn(k) && !(k === 'daily' && w.autoD)).map(([k, e]) => `<button data-x="${k}" id="c-${k}" aria-pressed="${isOn(k)}">${e[0]}</button>`).join('')}<button class="add" id="more" aria-expanded="${more}">${more ? '접기' : '+ 추가'}</button></div>
+    ${X('quit', `<div class="g">${I('last', '마지막 근무일', 'type="date"')}</div>`)}
+    ${X('absent', `<div class="b">${Object.entries(MARK).map(([k, t]) => `<button data-brush="${k}" aria-pressed="${brush === k}">${t}</button>`).join('')}</div><div id="mt-cal" tabindex="-1"></div><div class="g" style="margin-top:12px"><label>첫날<input type="date" id="mk-from"></label><label>마지막 날<input type="date" id="mk-to"></label></div><button id="mkRange" style="margin-top:10px">이 기간 모두 표시</button><label class="ck"><input type="checkbox" id="f-vacOut" data-f="vacOut" ${w.vacOut ? 'checked' : ''}>방학이 낀 달은 연차에서 빼기</label>`)}
+    ${X('over', '<div id="mt-over"></div>')}
+    ${X('leave', `<div class="g">${I('used', '쓴 연차(일)', 'inputmode="decimal" placeholder="0"')}${I('accrued', '생긴 연차(일)', 'inputmode="decimal"')}</div>`)}
+    ${X('prior', `<div id="prior" tabindex="-1">${w.prior.map((p, i) => `<div class="g" style="margin-bottom:14px"><label>시작일<input type="date" id="p${i}-start" data-pr="${i}" data-q="start" value="${esc(p.start)}"></label><label>종료일<input type="date" id="p${i}-end" data-pr="${i}" data-q="end" value="${esc(p.end)}"></label><label>1주 근로시간<input inputmode="decimal" id="p${i}-hours" data-pr="${i}" data-q="hours" value="${esc(p.hours)}"></label><label>이미 준 공정수당<input inputmode="numeric" id="p${i}-paid" data-pr="${i}" data-q="paid" data-won value="${esc(comma(p.paid))}" placeholder="자동 계산"></label><label>이번 계약은<select id="p${i}-rel" data-pr="${i}" data-q="rel"><option value="new">새로 채용</option><option value="renew" ${p.rel === 'renew' ? 'selected' : ''}>재계약·연장</option></select></label><button data-delpr="${i}" style="align-self:end">빼기</button></div>`).join('')}</div><button id="addPr">앞 계약 추가</button><div id="fm12" class="g">${I('fairManual', '노동정책과에서 확인받은 공정수당', won_)}</div>`)}
+    ${X('segs', `${w.segs.map((s, i) => `<div class="g" style="margin-bottom:10px"><label>바뀐 날<input type="date" id="s${i}-from" data-s="${i}" data-q="from" value="${esc(s.from)}"></label><label>바뀐 1주 근로시간<input inputmode="decimal" id="s${i}-hours" data-s="${i}" data-q="hours" value="${esc(s.hours)}"></label><button data-delseg="${i}" style="align-self:end">빼기</button></div>`).join('')}<button id="addSeg">변경 추가</button>`)}
+    ${X('bonus', `<div class="g">${I('holiday', '명절휴가비 (1년 합계)', won_)}${I('bonus', '정기상여금 (1년 합계)', won_)}</div>`)}
+    ${X('watch', `<h3>주휴수당</h3>${pick('data-wp', [['ask', '확인 전'], ['yes', '지급'], ['no', '미지급']], w.watchPay)}`)}
+    ${X('not', pick('data-emp', [...Object.entries(EMPLOY).filter(e => e[0] !== 'fixed'), ['other', '사업부서가 임금을 따로 정함']], w.kind === 'other' ? 'other' : w.employ))}
+  </div>`;
+}
+
+// 연장·야간·휴일 시간 칸
+function overT(R) {
+  const e = $('#mt-over'); if (!e || !R.ok) return; const key = R.months.map(m => m.k).join(); if (key === otKey && e.innerHTML) return; otKey = key;
+  e.innerHTML = `<table class="ot"><thead><tr><th></th><th>연장(시간)</th><th>야간(시간)</th><th>휴일(시간)</th></tr></thead><tbody>${R.months.map(m => `<tr><td>${m.k % 12 + 1}월</td>${[['e', '연장'], ['g', '야간'], ['y', '휴일']].map(([q, l]) => `<td><input inputmode="decimal" aria-label="${m.k % 12 + 1}월 ${l} 시간" id="m-${ymStr(m.k)}-${q}" data-m="${ymStr(m.k)}" data-q="${q}" placeholder="0" value="${esc(S.w.months[ymStr(m.k)]?.[q] ?? '')}"></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+// 결근·방학 달력
+function marker(R) {
+  const e = $('#mt-cal'); if (!e) return; const w = S.w, M = R.ok && R.elig ? pickMonth(R) : null; if (!M) { e.innerHTML = ''; return; }
+  const [y, m] = ymd(M.a), f = dn(y, m, 1), i = R.months.indexOf(M), foc = document.activeElement?.id;
+  e.innerHTML = `<div class="mkh"><button data-month="${R.months[i - 1]?.k}" id="mkP" ${i ? '' : 'disabled'}>이전 달</button><b>${y}년 ${m}월</b><button data-month="${R.months[i + 1]?.k}" id="mkN" ${i < R.months.length - 1 ? '' : 'disabled'}>다음 달</button></div><div class="mk">${DAYS.map(d => `<span>${d}</span>`).join('')}${'<span></span>'.repeat(dow(f))}${Array.from({ length: M.D }, (_, q) => { const d = f + q, t = R.mk.get(d), can = d >= M.a && d <= M.b && (!R.hourly || w.days.includes(dow(d))), h = HOLI.has(d); return `<button data-mark="${iso(d)}" id="d-${d}" class="${t ? 'k-' + t : ''}${h ? ' ho' : ''}" ${can ? '' : 'disabled'} aria-label="${m}월 ${q + 1}일${h ? ' 공휴일' : ''}${t ? ' ' + MARK[t] : ''}">${q + 1}<small>${t ? (t === 'h' ? '쉼' : MARK[t].slice(0, 2)) : h ? '공휴' : ''}</small></button>`; }).join('')}</div>`;
+  if (foc && !document.activeElement?.id) document.getElementById(foc)?.focus({ preventScroll: true });
+}
+
+// ───────── 결과 ─────────
+const resT = L => (L.dec ? won2(L.res) : won(L.res)) + '원', cutoff = L => L.f && Math.abs(L.raw - L.res) > .01, single = L => L.x.length === 1 && L.raw === L.res;
+const monTot = (R, M) => M.wage + M.top + M.ot + (R.hold ? 0 : M.juhu), quitTot = R => R.last < START27 ? 0 : R.leave.amt + (R.fair.state === 'check' ? 0 : R.fair.amt);
+const pickMonth = R => R.months.find(m => m.k === mSel) || R.months.find(m => m.n === m.D && m.days === m.auto) || R.months[0] || null;
+// 계산식 한 줄: 왼쪽에 숫자와 이름, 오른쪽 끝에 결과. 마지막 줄의 결과가 그 항목의 금액
+const eq = (L, big) => `<div class="eq${big ? ' fin' : ''}"><div>${L.x.map((x, i) => typeof x === 'string' ? '' : `<em>${i ? `<i>${L.x[i - 1]}</i>` : ''}<span><b>${esc(x.t)}</b><small>${esc(x.l)}</small></span></em>`).join('')}</div>${big ? `<p><strong>${resT(L)}</strong>${cutoff(L) ? '<small>10원 미만 버림</small>' : ''}</p>` : `<p><b>${resT(L)}</b><small>${esc(L.name || '')}${cutoff(L) ? (L.name ? ', ' : '') + '10원 미만 버림' : ''}</small></p>`}</div>`;
+const card = c => { const n = c.lines.length, fin = n && c.lines[n - 1].res === c.amt; return `<article class="card" id="k-${c.id}"><div class="ch"><h3>${c.title}</h3>${c.id === 'fair' && n ? `<span>근무기간 ${fairSpan(c.F)}</span>` : ''}${fin ? '' : `<strong>${won(c.amt)}원</strong>`}</div>${c.hold ? '<p class="hold">확인 전이라 합계에서 뺌</p>' : ''}${n ? '' : `<p>${esc(c.why)}</p>`}${c.lines.map((l, i) => eq(l, fin && i === n - 1)).join('')}</article>`; };
+const fairSpan = F => (F.parts.length > 1 ? F.parts.map(p => spanKo(p.sp)).join(' + ') + ' = ' : '') + spanKo(F.tot) + (F.A.same ? '' : `, 평균 주 ${F.A.raw.toFixed(2)}시간 → ${F.A.h}시간`);
+const shown = cs => cs.filter(c => c.amt || c.id === 'fair' || c.id === 'wage').map(c => ({ ...c, lines: c.lines.length > 1 ? c.lines.filter(l => !single(l)) : c.lines }));
+const cards = (R, M, st) => ({ mon: shown(monthCards(S.w, R, M, st)), quit: shown(quitCards(S.w, R, st)).map(c => c.id === 'fair' ? { ...c, F: R.fair } : c) });
+const varied = R => new Set(R.months.map(m => [m.wage, m.top, m.juhu, m.ot].join())).size > 1;
+const moChips = (R, M, every) => varied(R) || every ? R.months.map(m => `<button data-month="${m.k}" id="mm-${m.k}" aria-pressed="${m === M}">${R.months.length > 12 ? `${Math.floor(m.k / 12)}년 ` : ''}${m.k % 12 + 1}월</button>`).join('') : '';
+const kindNote = R => ['day', 'hour'].includes(S.w.job) && !S.w.daily && !R.short && R.cSpan.m >= 1 ? [{ t: '1개월 이상이고 주 15시간 이상인 계약은 월급제입니다.', swap: S.w.job === 'day' }] : S.w.job === 'day' && !S.w.daily && (dow(R.start) + 6) % 7 + R.end - R.start <= 6 ? [{ t: `한 주 안에 끝나는 계약이라 주 ${r2(num(S.w.hours))}시간으로 계산했습니다. (지침에 예시 없음)` }] : ['cook', 'fac', 'own'].includes(S.w.job) && R.hourly ? [{ t: `${R.short ? '주 15시간 미만' : '1개월 미만'} 계약이라 시급제로 계산했습니다.` }] : [];
+const checks = R => [...kindNote(R), ...new Map(R.flags.filter(f => f.lv === 'check').map(f => [f.t, f])).values()];
+const AT = /^(mt-hol|f-(end|hours|base|last|used|accrued|watchPay|fairManual|vacOut|severance)|prior|mt-cal|wdays|s\d-from|m-.+|p\d.*)$/;
+
+function out() {
+  const w = S.w, st = std(), R = calc(w, st), M = R.ok && R.elig ? pickMonth(R) : null, foc = document.activeElement?.id;
+  // 위쪽 큰 금액
+  $('#topIn').innerHTML = M ? `<div><p>${varied(R) || !R.months[1] ? M.k % 12 + 1 + '월에' : '매달'} 줄 돈</p><strong>${won(monTot(R, M))}원</strong></div><div><p>퇴직할 때 줄 돈</p><strong>${won(quitTot(R))}원</strong></div>` : `<p class="err">${esc(R.err || R.fair.why || '')}</p>`;
+  // 계산식
+  if (M) {
+    const C = cards(R, M, st), chk = checks(R);
+    $('#res').innerHTML = `<h2 class="grp">${varied(R) || !R.months[1] ? M.k % 12 + 1 + '월 급여' : '매달 급여'}</h2>${varied(R) ? `<div class="b mo">${moChips(R, M)}</div>` : ''}${C.mon.map(card).join('')}<h2 class="grp">퇴직할 때</h2>${C.quit.map(card).join('')}${chk.length ? `<ul class="chk"><b>지급 전 확인</b>${chk.map(f => `<li>${esc(f.t)}${f.swap ? ' <button class="bare" data-swap="1">월급제로 바꾸기</button>' : ''}${AT.test(f.at) ? ` <button class="bare" data-go="${f.at}">고치기</button>` : ''}</li>`).join('')}</ul>` : ''}<div class="row" style="margin-top:20px"><button class="main" data-view="sheet">내역서 만들기</button></div>`;
+  } else $('#res').innerHTML = '';
+  // 누른 버튼 표시, 필요 없는 칸 감추기
+  const P = (a, f) => document.querySelectorAll(`#edit [${a}]`).forEach(b => b.setAttribute('aria-pressed', f(b)));
+  P('data-hrs', b => num(w.hours) === +b.dataset.hrs); P('data-job', b => b.dataset.job === w.job); P('data-day', b => w.days.includes(+b.dataset.day));
+  const hourly = R.months.length || R.ok ? !!R.hourly || !R.elig && w.pay === 'hour' : w.pay === 'hour' || num(w.hours) < 15 && num(w.hours) > 0;
+  $('#payH').hidden = $('#qDays').hidden = !hourly; $('#payM').hidden = hourly; $('#bk').hidden = !(num(w.hours) > 0 && num(w.hours) < 40);
+  const acc = $('#f-accrued'); if (acc) acc.placeholder = `자동 ${R.leave.auto ?? 0}`;
+  if ($('#fm12')) $('#fm12').hidden = !(R.ok && R.elig && R.fair.tot?.m >= 12 && !R.fair.why.includes('재계약'));
+  marker(R); overT(R.ok ? R : calc({ ...w, months: {} }, st));
+  document.querySelectorAll('.bad').forEach(e => { e.classList.remove('bad'); e.removeAttribute('aria-invalid'); });
+  for (const id of R.at) { const e = document.getElementById(id); if (e) { e.classList.add('bad'); e.setAttribute('aria-invalid', 'true'); } }
+  // 산출내역서
+  const mon = S.view === 'mon'; $('#docM').innerHTML = M ? moChips(R, M, mon).replace(/id="mm-/g, 'id="dm-') : ''; $('#paper').innerHTML = M ? (mon ? monHtml : docHtml)(R, M, st) : `<p>${esc(R.err || R.fair.why)}</p>`;
+  for (const b of ['print', 'pdf', 'copy']) $('#' + b).disabled = !M;
+  if (foc && !document.activeElement?.id) document.getElementById(foc)?.focus({ preventScroll: true });
+  store();
+}
+
+// ───────── 산출내역서 (A4 세로). 한글에 붙여도 모양이 남도록 서식을 칸마다 적음 ─────────
+const DF = "font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans CJK KR','Noto Sans KR',sans-serif;color:#000;word-break:keep-all;";
+function kit(R) { // 두 내역서가 함께 쓰는 표 모양
+  const w = S.w, B = 'border:1px solid #444;padding:5px 9px;vertical-align:middle;', gray = 'color:#555;font-size:11px;', job = w.name || jobName(w);
+  const th = (t, x = '') => `<th style="${B}background:#eef3f3;font-weight:bold;text-align:center;${x}">${t}</th>`, td = (t, x = '') => `<td style="${B}${x}">${t}</td>`, T = (r, x = '') => `<table cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px;line-height:1.5;${DF}${x}">${r}</table>`, H = t => `<h2 style="font-size:15px;font-weight:bold;line-height:1.4;margin:16px 0 5px;${DF}">${t}</h2>`;
+  const line = l => single(l) ? `<div>${esc(l.x[0].l)} <b>${esc(l.x[0].t)}</b></div>` : `<div style="margin:2px 0">${l.x.map(x => typeof x === 'string' ? ` ${x} ` : `<span style="white-space:nowrap"><b>${esc(x.t)}</b><span style="${gray}">(${esc(x.l.replace(/\s*\(.*\)$/, ''))})</span></span>`).join('')} = <b style="white-space:nowrap">${resT(l)}</b></div>`;
+  const rows = cs => cs.map(c => `<tr>${td(`<b>${c.title}</b>`, 'text-align:center;width:112px')}${td((c.id === 'fair' && c.lines.length ? `<div>근무기간 <b>${fairSpan(c.F)}</b></div>` : '') + (c.lines.length ? c.lines.map(line).join('') : esc(c.why)))}${td(`<b style="font-size:14px">${won(c.amt)}</b>${c.hold ? '<div style="font-size:11px">확인 전 제외</div>' : ''}`, 'text-align:right;width:104px;white-space:nowrap')}</tr>`).join('');
+  const box = (cs, sum) => T(`<thead><tr>${th('항목')}${th('계산식')}${th('금액(원)')}</tr></thead><tbody>${rows(cs)}<tr>${`<td colspan="2" style="${B}text-align:center;background:#fdeee9"><b>합계</b></td>`}${td(`<b style="font-size:15px">${won(sum)}</b>`, 'text-align:right;background:#fdeee9;white-space:nowrap')}</tr></tbody>`);
+  const head = t => `<h1 style="text-align:center;font-size:22px;font-weight:bold;line-height:1.4;margin:0 0 14px;${DF}">${t}</h1>
+  ${T(`<tbody><tr>${th('기관명', 'width:90px')}${td(esc(S.doc.org))}${th('성명(직종)', 'width:100px')}${td(esc(job))}</tr><tr>${th('근무기간')}${td(`${dko(R.start)} ~ ${dko(R.last)} (${spanKo(R.aSpan)})`)}${th('근로시간')}${td(`주 ${r2(num(w.hours))}시간`)}</tr></tbody>`)}`;
+  const foot = (chk, t) => `${chk.length ? H(t + '지급 전 확인') + `<ul style="margin:0;padding-left:18px;font-size:12px;${DF}">${chk.map(f => `<li>${esc(f.t.replace(/ 바뀌면 아래 .*$/, ''))}</li>`).join('')}</ul>` : ''}
+  <p style="${gray}margin:12px 0 0;${DF}">근거: 공정수당 및 적정임금 등 주요 기준 계획(광주청사, 2026. 12.) / 10원 미만 버림</p>`;
+  return { th, td, T, H, box, head, foot };
+}
+// 한 달치만. 퇴직하는 달에는 퇴직할 때 줄 돈도 넣음
+function monHtml(R, M, st) {
+  const { H, box, head, foot } = kit(R), C = cards(R, M, st), end = M.k === R.lastYm && quitTot(R) > 0;
+  const chk = checks(R).filter(f => M.k === R.lastYm || !/공정수당|연차|퇴직|앞 계약|합산/.test(f.t)).map(f => { if (!f.hol) return f; const h = f.hol.filter(d => ymOf(d) === M.k); return h.length ? { t: holT(h) } : null; }).filter(Boolean).filter(f => !/^20\d\d년분/.test(f.t) || M.k >= ymNum('2028-01'));
+  return `<div style="${DF}font-size:13px;line-height:1.5">${head(`${Math.floor(M.k / 12)}년 ${M.k % 12 + 1}월 급여 산출내역서`)}
+  ${H(end ? '1. 이번 달 지급액' : '지급액')}${box(C.mon, monTot(R, M))}
+  ${end ? H(`2. 퇴직할 때 지급 (${dko(R.last + 14)}까지)`) + box(C.quit, quitTot(R)) : ''}
+  ${foot(chk, end ? '3. ' : '')}</div>`;
+}
+function docHtml(R, M, st) {
+  const { th, td, T, H, box, head, foot } = kit(R), C = cards(R, M, st);
+  // 달마다 표: 값이 있는 칸만
+  const Q = R.last >= START27, L = m => m.k === R.lastYm && Q, hf = R.fair.state === 'check';
+  const cols = [['임금', m => m.wage], ['적정임금<br>부족분', m => m.top], ['주휴수당', m => R.hold ? 0 : m.juhu], ['연장 등', m => m.ot], ['연차수당', m => L(m) ? R.leave.amt : 0], ['공정수당', m => L(m) && !hf ? R.fair.amt : 0]].filter(c => R.months.some(c[1]));
+  const n = (v, b) => td(b ? `<b>${won(v)}</b>` : v ? won(v) : '-', 'text-align:right;white-space:nowrap;padding:2px 7px;'), sum = f => R.months.reduce((a, m) => a + f(m), 0), all = m => cols.reduce((a, c) => a + c[1](m), 0), chk = checks(R);
+  return `<div style="${DF}font-size:13px;line-height:1.5">${head('급여 산출내역서')}
+  ${H(`1. ${varied(R) ? `${ymKo(M.k)} 급여` : '매달 급여'}`)}${box(C.mon, monTot(R, M))}
+  ${H(`2. 퇴직할 때 지급 (${dko(R.last + 14)}까지)`)}${box(C.quit, quitTot(R))}
+  ${H('3. 월별 지급액')}${T(`<thead><tr>${th('월')}${cols.map(c => th(c[0])).join('')}${th('합계')}</tr></thead><tbody>${R.months.map(m => `<tr>${td(ymKo(m.k), 'text-align:center;white-space:nowrap;padding:2px 7px;')}${cols.map(c => n(c[1](m))).join('')}${n(all(m), 1)}</tr>`).join('')}<tr>${td('<b>합계</b>', 'text-align:center;background:#fdeee9')}${cols.map(c => n(sum(c[1]), 1).replace('padding:2px', 'background:#fdeee9;padding:2px')).join('')}${n(sum(all), 1).replace('padding:2px', 'background:#fdeee9;padding:2px')}</tr></tbody>`, 'font-size:12px;')}
+  ${foot(chk, '4. ')}</div>`;
+}
+
+// ───────── PDF: 화면의 산출내역서를 A4 그림으로 옮겨 PDF로 묶음 ─────────
+const PW = 794, PH = 1123, PM = 45, SC = 3; // A4(96dpi), 여백 12mm, 3배 선명도
+function cuts(root) { // 표의 줄이나 제목이 잘리지 않게 쪽을 나눌 자리
+  const top = root.getBoundingClientRect().top, H = root.offsetHeight, max = PH - 2 * PM, list = [];
+  const el = [...root.querySelectorAll('h1,h2,tr,li,p')].map(e => { const r = e.getBoundingClientRect(); let a = r.top - top; const b = r.bottom - top; return { a, b, head: e.tagName === 'H2' || !!e.closest('thead') }; });
+  let y = 0; while (H - y > max) { let c = y + max; for (let go = true; go;) { go = false; for (const r of el) if (r.a < c - .5 && r.b > c + .5 && r.a > y + 1) { c = r.a; go = true; } const prev = el.filter(r => r.b <= c + 2 && r.b > y).sort((p, q) => q.b - p.b)[0]; if (prev && prev.head && prev.a > y + 1) { c = prev.a; go = true; } } list.push([y, c]); y = c; }
+  return [...list, [y, H]];
+}
+async function pdfPages() {
+  const wrap = $('#v-doc'), hid = wrap.hidden; wrap.hidden = false; const root = $('#paper').firstElementChild, slices = cuts(root), full = root.offsetHeight + 20, body = new XMLSerializer().serializeToString(root); wrap.hidden = hid;
+  const pages = [];
+  for (const [a, b] of slices) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${(PW - 2 * PM) * SC}" height="${Math.ceil(b - a) * SC}" viewBox="0 0 ${PW - 2 * PM} ${Math.ceil(b - a)}"><foreignObject x="0" y="${-a}" width="${PW - 2 * PM}" height="${full}"><style xmlns="http://www.w3.org/1999/xhtml">*{box-sizing:border-box;min-width:0}</style>${body}</foreignObject></svg>`;
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
+    const c = document.createElement('canvas'); c.width = PW * SC; c.height = PH * SC; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, PM * SC, PM * SC);
+    const bin = atob(c.toDataURL('image/jpeg', .93).split(',')[1]); pages.push(Uint8Array.from(bin, q => q.charCodeAt(0)));
+  }
+  return pages;
+}
+function makePdf(jpgs) {
+  const enc = new TextEncoder(), parts = [], off = []; let len = 0; const put = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; }, obj = (n, d, bin) => { off[n] = len; put(`${n} 0 obj\n${d}`); if (bin) { put('\nstream\n'); put(bin); put('\nendstream'); } put('\nendobj\n'); };
+  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, `<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>`);
+  jpgs.forEach((j, i) => { const k = 3 + i * 3, s = 'q 595.28 0 0 841.89 0 0 cm /I Do Q'; obj(k, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${k + 2} 0 R>>>>/Contents ${k + 1} 0 R>>`); obj(k + 1, `<</Length ${s.length}>>`, enc.encode(s)); obj(k + 2, `<</Type/XObject/Subtype/Image/Width ${PW * SC}/Height ${PH * SC}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>`, j); });
+  const N = 3 + jpgs.length * 3, x = len; put(`xref\n0 ${N}\n0000000000 65535 f \n${off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function savePdf() {
+  const b = $('#pdf'); if (b.disabled) return; b.disabled = true;
+  try {
+    const n = S.w.name || jobName(S.w), filename = `산출내역서_${S.view === 'mon' ? $('#paper h1').textContent.replace(/ 급여.*| /g, '') + '_' : ''}${n.replace(/[\\/:*?"<>|()\s]/g, '') || '급여'}.pdf`, data = makePdf(await pdfPages());
+    if (!framed) { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say('PDF를 저장했습니다.'); }
+    else if (!downloads) say('claude.ai에 로그인하면 PDF를 저장할 수 있습니다.');
+    else { await downloads.save({ filename, data }); say('PDF를 저장했습니다. 파일을 열면 바로 인쇄할 수 있습니다.'); }
+  } catch (e) { say(e?.code === 'declined' ? '저장을 취소했습니다.' : e?.code === 'host_unavailable' ? '이 앱에서는 저장할 수 없습니다. 컴퓨터의 크롬이나 엣지에서 열어 주세요.' : 'PDF를 만들지 못했습니다. 크롬이나 엣지에서 다시 눌러 주세요.'); }
+  b.disabled = false;
+}
+async function copyDoc() {
+  const p = $('#paper');
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([p.innerHTML], { type: 'text/html' }), 'text/plain': new Blob([p.innerText], { type: 'text/plain' }) })]); }
+  catch { const s = getSelection(), r = document.createRange(); r.selectNodeContents(p); s.removeAllRanges(); s.addRange(r); if (!document.execCommand('copy')) return say('문서를 선택해 두었습니다. Ctrl+C를 누르세요.'); s.removeAllRanges(); }
+  say('복사했습니다. 한글에서 Ctrl+V를 누르세요.');
+}
+
+// ───────── 누르고 넣을 때 ─────────
+function goTo(id) {
+  if (id === 'mt-hol') { const h = calc(S.w, std()).flags.find(f => f.hol); brush = 'h'; if (h) mSel = ymOf(h.hol[0]); id = 'mt-cal'; open.add('absent'); form(); out(); }
+  const k = id === 'mt-cal' || id === 'f-vacOut' ? 'absent' : /^m-/.test(id) ? 'over' : id === 'prior' || id === 'f-fairManual' || /^p\d/.test(id) ? 'prior' : /^s\d/.test(id) ? 'segs' : { 'f-used': 'leave', 'f-accrued': 'leave', 'f-last': 'quit', 'f-watchPay': 'watch', 'f-severance': 'severance' }[id];
+  if (k && !isOn(k)) { open.add(k); form(); out(); }
+  const e = document.getElementById(id) || document.getElementById('x-' + k) || document.getElementById('c-' + k); if (!e) return; e.scrollIntoView({ block: 'center' }); (e.matches('input,select,button,[tabindex]') ? e : e.querySelector('input,button') || e).focus({ preventScroll: true });
+}
+// 날짜를 바꾸면 하루 계약과 여러 날 계약에 맞게 요일·시간을 맞춤
+function dated(f, one) {
+  const w = S.w, cook = w.job === 'day';
+  if (cook && one && w.daily && f === 'start') { w.end = w.start; $('#f-end').value = w.end; } // 하루 계약은 종료일이 시작일을 따라감
+  const a = pd(w.start), b = pd(w.end); if (!a || !b || b < a) return;
+  if (cook && (w.autoD || a === b)) { // 한 주 안의 며칠 계약은 그 주에 일하는 날만, 더 길면 월~금
+    const per = num(w.hours) / (w.days.length || 1), all = []; for (let d = a; d <= b && d < a + 7; d++) all.push(dow(d));
+    const wk = all.filter(d => d > 0 && d < 6), same = (dow(a) + 6) % 7 + b - a <= 6;
+    w.days = (a === b ? [dow(a)] : same ? (wk.length ? wk : all) : [1, 2, 3, 4, 5]).sort(); w.daily = a === b; w.autoD = true;
+    if (per) w.hours = Math.min(40, r2(per * w.days.length));
+  } else if (a === b && w.daily) w.days = [dow(a)];
+  else return;
+  $('#f-hours').value = HRS.includes(num(w.hours)) ? '' : w.hours; $('#c-daily')?.setAttribute('aria-pressed', isOn('daily'));
+}
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset, w = S.w, v = t.type === 'checkbox' ? t.checked : t.value;
+  if (d.f) { const one = w.start === w.end; w[d.f] = v; if (d.f === 'start' || d.f === 'end') dated(d.f, one); } else if (d.s) w.segs[d.s][d.q] = v; else if (d.pr) w.prior[d.pr][d.q] = v; else if (d.m) { (w.months[d.m] ||= {})[d.q] = v; mSel = ymNum(d.m); open.add('over'); }
+  else if (d.r) { if (/^\d$/.test(d.r)) S.std.bands[d.r] = v; else S.std[d.r] = v; }
+  else if (t.id === 'd-name') w.name = v; else if (t.id === 'd-org') S.doc.org = v; else return;
+  if (d.f === 'last') open.add('quit'); if (d.f === 'used' || d.f === 'accrued') open.add('leave'); if (d.f === 'holiday' || d.f === 'bonus') open.add('bonus');
+  out();
+});
+document.addEventListener('focusout', e => { const t = e.target; if (t.matches?.('[data-won],[data-r]') && t.value) t.value = comma(t.value); });
+function view(v) {
+  if (v === 'sheet') v = lastDoc; S.view = v; const calcV = v === 'calc'; if (!calcV) lastDoc = v;
+  $('#v-calc').hidden = !calcV; $('#v-doc').hidden = calcV; $('#top').hidden = !calcV;
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === (b.dataset.view === 'sheet' ? calcV ? '' : 'sheet' : v)));
+}
+function all() { $('#d-org').value = S.doc.org; $('#d-name').value = S.w.name; form(); view(S.view); stdForm(); out(); }
+function stdForm() { $('#stdG').innerHTML = [['hourly', '적정임금 시급', DEF.hourly, S.std.hourly], ['monthly', '적정임금 월액', DEF.monthly, S.std.monthly], ...BANDL.map((b, i) => [i, `공정수당 ${b}`, DEF.bands[i], S.std.bands[i]])].map(r => `<label>${r[1]}<input inputmode="numeric" id="r-${r[0]}" data-r="${r[0]}" placeholder="${won(r[2])}" value="${esc(comma(r[3]))}"></label>`).join(''); }
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return; const d = t.dataset, w = S.w, redo = id => { form(); out(); if (id) document.querySelector(id)?.focus({ preventScroll: true }); };
+  if (d.view) { view(d.view); out(); scrollTo(0, 0); }
+  else if (d.go) goTo(d.go);
+  else if (d.job) {
+    const old = JSON.stringify(w), o = [...open], had = Object.keys(EXTRA).some(k => !['daily', 'watch'].includes(k) && EXTRA[k][1](w));
+    S.w = Object.assign(blankWorker(), { name: w.name, job: d.job }, structuredClone(JOBS[d.job][1])); open.clear(); more = false; mSel = null; redo(`[data-job=${d.job}]`); if (d.job === 'own') $('#f-base').focus();
+    if (had) say('직종을 바꿔 새로 계산했습니다.', () => { S.w = JSON.parse(old); o.forEach(x => open.add(x)); redo(); });
+  }
+  else if (d.swap) { Object.assign(w, { job: 'cook', pay: 'auto' }, JOBS.cook[1], { start: w.start, end: w.end }); redo('[data-job=cook]'); }
+  else if (d.hrs) { w.hours = +d.hrs; $('#f-hours').value = ''; out(); }
+  else if (d.day) { const k = +d.day; w.autoD = false; w.days = w.days.includes(k) ? w.days.filter(x => x !== k) : [...w.days, k].sort(); out(); }
+  else if (d.bk) { w.baseKind = d.bk; redo(`[data-bk=${d.bk}]`); }
+  else if (d.wp) { w.watchPay = d.wp; redo(`[data-wp=${d.wp}]`); }
+  else if (d.emp) { if (d.emp === 'other') { w.kind = 'other'; w.employ = 'fixed'; } else { w.employ = d.emp; w.kind = 'std'; } redo(`[data-emp=${d.emp}]`); }
+  else if (d.brush) { brush = d.brush; document.querySelectorAll('[data-brush]').forEach(b => b.setAttribute('aria-pressed', b.dataset.brush === brush)); }
+  else if (d.mark) { if (w.marks[d.mark] === brush) delete w.marks[d.mark]; else w.marks[d.mark] = brush; open.add('absent'); mSel = ymNum(d.mark.slice(0, 7)); out(); }
+  else if (d.month) { mSel = +d.month; out(); if (/^mk/.test(t.id) && (document.activeElement?.disabled || !document.activeElement?.id)) $('#mt-cal').focus({ preventScroll: true }); }
+  else if (d.x) {
+    const E = EXTRA[d.x], on = isOn(d.x), old = JSON.stringify(w), had = E[1](w) && !E[3] || (d.x === 'prior' || d.x === 'segs') && w[d.x].some(p => p.start || p.end || p.from);
+    if (d.x === 'daily') w.autoD = false;
+    if (on) { E[2](w); open.delete(d.x); if (had) say('지웠습니다.', () => { S.w = JSON.parse(old); redo(); }); } else { E[3]?.(w); open.add(d.x); }
+    redo(on && !more ? '#more' : '#c-' + d.x); if (!on) document.getElementById('x-' + d.x)?.scrollIntoView({ block: 'nearest' });
+  }
+  else if (d.delseg) { w.segs.splice(d.delseg, 1); if (!w.segs.length) open.delete('segs'); redo('#c-segs'); }
+  else if (d.delpr) { w.prior.splice(d.delpr, 1); if (!w.prior.length) open.delete('prior'); redo('#c-prior'); }
+  else switch (t.id) {
+    case 'new': { const old = JSON.stringify(S), o = [...open]; S.w = freshW(); S.view = 'calc'; open.clear(); more = false; mSel = null; all(); scrollTo(0, 0); say('처음부터 다시 시작합니다.', () => { S = JSON.parse(old); o.forEach(x => open.add(x)); all(); }); break; }
+    case 'addSeg': w.segs.push({ from: '', hours: '' }); redo(`#s${w.segs.length - 1}-from`); break;
+    case 'addPr': w.prior.push({ start: '', end: '', hours: w.hours, rel: 'new', paid: '' }); redo(`#p${w.prior.length - 1}-start`); break;
+    case 'mkRange': {
+      const a = pd($('#mk-from').value), b = pd($('#mk-to').value), R = calc(w, std()); if (!a || !b || b < a) { say('첫날과 마지막 날을 넣어 주세요.'); break; } if (!R.ok || !R.elig) { say('계약기간부터 넣어 주세요.'); break; }
+      const old = { ...w.marks }, from = Math.max(a, R.start, START27); let n = 0; for (let q = from; q <= Math.min(b, R.last); q++) if (!R.hourly || w.days.includes(dow(q))) { w.marks[iso(q)] = brush; n++; }
+      if (n) { open.add('absent'); mSel = ymOf(from); } out(); say(n ? `${MARK[brush]} ${n}일을 표시했습니다.` : '근무기간에 드는 날이 없습니다.', n ? () => { w.marks = old; out(); } : null); break; }
+    case 'more': more = !more; redo('#more'); break;
+    case 'print': print(); break;
+    case 'pdf': savePdf(); break;
+    case 'copy': copyDoc(); break;
+    default: if (t.closest('#toast') && undo) { const f = undo; undo = null; $('#toast').classList.remove('on'); f(); }
+  }
+});
+// claude.ai 화면 안에서는 브라우저가 인쇄를 막으므로 PDF 버튼 하나만 보여 줌
+if (framed) { $('#print').hidden = true; $('#pdf').textContent = 'PDF 저장 (인쇄용)'; }
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const start = d => { S = tidy(d?.st) || tidy(read(KEY)) || tidy(read(OLD)) || fresh();  all(); };
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st: S }));
+hot?.ready ? hot.ready(start) : start(hot?.data);
+window.claude?.use?.('downloads').then(x => { downloads = x; }).catch(() => {});
+}
+</script></body></html>
