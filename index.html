@@ -144,6 +144,7 @@ function calc(w, S) {
   const start = pd(w.start), end = pd(w.end), last = pd(w.last) || end;
   if (!start || !end) { R.err = '계약 시작일과 종료일을 넣어 주세요.'; return R; }
   if (end < start) { R.at = ['f-end']; R.err = '계약 종료일이 시작일보다 빠릅니다.'; return R; }
+  if (!blank(w.last) && !pd(w.last)) { R.at = ['f-last']; R.err = '마지막 근무일을 다시 확인해 주세요.'; return R; }
   if (last < start) { R.at = ['f-last']; R.err = '마지막 근무일이 시작일보다 빠릅니다.'; return R; }
   if (last > end) { R.at = ['f-last']; R.err = '마지막 근무일이 계약 종료일보다 늦습니다. 연장했다면 계약 종료일을 고치거나 앞 계약으로 나눠 넣어 주세요.'; return R; }
   const hrs = num(w.hours);
@@ -225,6 +226,8 @@ function calc(w, S) {
         M.hh = hh; M.juhu = f10(rate * hh / 5 * M.juhuDays);
         M.text.juhu = `${won(rate)}원 × ${r2(hh / 5)}시간(주 ${r2(hh)}시간 ÷ 5) × ${M.juhuDays}일`;
         if (w.watch && w.watchPay === 'no') { M.juhu = 0; M.text.juhu = '감시·단속적 근로 승인으로 미지급 처리'; }
+        // 1개월 미만 시급제(주 15시간 이상)는 지침 산식대로 유급일수(일한 날 + 주휴일)를 한 번에 곱하고 끝수를 한 번만 버림
+        if (!short && !w.watch && cSpan.m < 1 && ps.length === 1 && wdays.length === 5 && M.juhuDays) { M.paidD = M.days + M.juhuDays; const X = M.paidD * hrs / 5; M.wage = f10(wage * X); M.ref = f10(S.hourly * X); M.top = Math.max(0, M.ref - M.wage); M.juhu = 0; }
       }
     } else {
       let off = 0; for (let d = a; d <= b; d++) if (gone(d)) off++;
@@ -336,6 +339,7 @@ function calc(w, S) {
   if (!hourly && [...mk].some(([d, t]) => t === 'a' && wdays.includes(dow(d)) && !gone(d + (7 - dow(d)) % 7))) flag('결근한 주의 일요일도 무급이면 달력에서 함께 눌러 주세요.', 'check', 'mt-cal');
   if (last >= dn(2028, 1, 1)) flag('2028년분도 2027년 금액으로 계산했습니다. 바뀌면 아래 [기준 금액]을 고쳐 2028년 달만 다시 만드세요.', 'check');
   // 넣은 값이 서로 맞는지
+  if (over1y && !short && aSpan.m >= 12) flag('1년 이상 일하고 주 15시간 이상이면 퇴직금도 줘야 합니다. 퇴직금은 여기에 들어 있지 않습니다.', 'check');
   const y1 = endOf(start, 12) - end; if (!over1y && !w.daily && cSpan.m === 11 && y1 <= 3) flag(`1년에서 ${y1}일 모자란 계약입니다. 1년 계약이면 종료일이 ${dko(end + y1)}이고 공정수당이 없습니다.`, 'check', 'f-end');
   if (!w.daily && (dow(start) + 6) % 7 + end - start <= 6) { let c = 0; for (let d = start; d <= end; d++) if (wdays.includes(dow(d))) c++; const x = hrs / wdays.length * c; if (x < hrs - .01) flag(`계약기간에 일하는 시간은 ${r2(x)}시간인데 주 ${r2(hrs)}시간으로 계산했습니다. 시간이 맞나요?`, 'check', 'f-hours'); }
   if (hourly && short && !w.daily && !w.watch) { const hol = []; for (let d = Math.max(start, START27); d <= last; d++) if (HOLI.has(d) && wdays.includes(dow(d)) && !mk.has(d)) hol.push(d); if (hol.length) { flag(holT(hol), 'check', 'mt-hol'); R.flags[R.flags.length - 1].hol = hol; } }
@@ -361,9 +365,10 @@ const rateTile = T => T_(T.v, (T.parts ? won2(T.v) : won(T.v)) + '원', T.parts 
 function monthCards(w, R, M, S) {
   const out = [], dayT = T_(M.days / M.D, `${M.days} ÷ ${M.D}`, '유급일수 비율');
   if (R.hourly) {
-    out.push({ id: 'wage', title: '임금', amt: M.wage, lines: [L_('', [W_(M.hourWage, '시급'), '×', T_(M.perDay, `${r2(M.perDay)}시간`, '하루 근로시간'), '×', T_(M.days, `${M.days}일`, '일한 날')])], base: '적정임금 ➊, Q25, Q27' });
-    out.push({ id: 'top', title: '적정임금 부족분', amt: M.top, why: M.top ? '시급이 기준보다 낮아서 모자란 만큼 채워 줍니다.' : `시급 ${won(M.hourWage)}원이 기준(${won(S.hourly)}원) 이상이라 더 줄 돈이 없습니다.`, lines: M.top ? [L_('기준 금액', [W_(S.hourly, '적정임금 시급'), '×', T_(M.perDay, `${r2(M.perDay)}시간`, '하루 근로시간'), '×', T_(M.days, `${M.days}일`, '일한 날')]), L_('부족분', [W_(M.ref, '기준 금액'), '−', W_(M.wage, '받는 임금')])] : [], base: '적정임금 ➊' });
-    if (!w.daily) out.push({ id: 'juhu', title: '주휴수당', amt: M.juhu, hold: R.hold && M.juhu > 0, why: w.watch && w.watchPay === 'no' ? '감시·단속적 근로자라 주지 않는 것으로 입력했습니다.' : '정해진 날에 빠짐없이 일한 주마다 하루치를 더 줍니다. 하루치는 주 근로시간을 5로 나눈 시간입니다.', lines: w.watch && w.watchPay === 'no' ? [] : [L_('', [W_(M.rate, '시급'), '×', T_(M.hh / 5, `${r2(M.hh / 5)}시간`, `하루치 (주 ${r2(M.hh)}시간 ÷ 5)`), '×', T_(M.juhuDays, `${M.juhuDays}일`, '주휴일')])], base: '초단시간 주휴수당, Q29, Q30' });
+    const dT = M.paidD ? T_(M.paidD, `${M.paidD}일`, `일한 날 ${M.days} + 주휴일 ${M.juhuDays}`) : T_(M.days, `${M.days}일`, '일한 날');
+    out.push({ id: 'wage', title: '임금', amt: M.wage, lines: [L_('', [W_(M.hourWage, '시급'), '×', T_(M.perDay, `${r2(M.perDay)}시간`, '하루 근로시간'), '×', dT])], base: '적정임금 ➊, Q25, Q27' });
+    out.push({ id: 'top', title: '적정임금 부족분', amt: M.top, why: M.top ? '시급이 기준보다 낮아서 모자란 만큼 채워 줍니다.' : `시급 ${won(M.hourWage)}원이 기준(${won(S.hourly)}원) 이상이라 더 줄 돈이 없습니다.`, lines: M.top ? [L_('기준 금액', [W_(S.hourly, '적정임금 시급'), '×', T_(M.perDay, `${r2(M.perDay)}시간`, '하루 근로시간'), '×', dT]), L_('부족분', [W_(M.ref, '기준 금액'), '−', W_(M.wage, '받는 임금')])] : [], base: '적정임금 ➊' });
+    if (!w.daily && !M.paidD) out.push({ id: 'juhu', title: '주휴수당', amt: M.juhu, hold: R.hold && M.juhu > 0, why: w.watch && w.watchPay === 'no' ? '감시·단속적 근로자라 주지 않는 것으로 입력했습니다.' : '정해진 날에 빠짐없이 일한 주마다 하루치를 더 줍니다. 하루치는 주 근로시간을 5로 나눈 시간입니다.', lines: w.watch && w.watchPay === 'no' ? [] : [L_('', [W_(M.rate, '시급'), '×', T_(M.hh / 5, `${r2(M.hh / 5)}시간`, `하루치 (주 ${r2(M.hh)}시간 ÷ 5)`), '×', T_(M.juhuDays, `${M.juhuDays}일`, '주휴일')])], base: '초단시간 주휴수당, Q29, Q30' });
   } else {
     const lines = [], full = M.days === M.D, one = M.fixes.length === 1, ex = [[num(w.seniority), '근속수당'], [num(w.duty), '직무관련수당'], [num(w.meal), '정액급식비']].filter(x => x[0]).map(x => W_(...x)), base = num(w.base);
     if (one) {
@@ -508,7 +513,9 @@ const cards = (R, M, st) => ({ mon: shown(monthCards(S.w, R, M, st)), quit: show
 const varied = R => new Set(R.months.map(m => [m.wage, m.top, m.juhu, m.ot].join())).size > 1;
 const moChips = (R, M, every) => varied(R) || every ? R.months.map(m => `<button data-month="${m.k}" id="mm-${m.k}" aria-pressed="${m === M}">${R.months.length > 12 ? `${Math.floor(m.k / 12)}년 ` : ''}${m.k % 12 + 1}월</button>`).join('') : '';
 const kindNote = R => ['day', 'hour'].includes(S.w.job) && !S.w.daily && !R.short && R.cSpan.m >= 1 ? [{ t: '1개월 이상이고 주 15시간 이상인 계약은 월급제입니다.', swap: S.w.job === 'day' }] : S.w.job === 'day' && !S.w.daily && (dow(R.start) + 6) % 7 + R.end - R.start <= 6 ? [{ t: `한 주 안에 끝나는 계약이라 주 ${r2(num(S.w.hours))}시간으로 계산했습니다. (지침에 예시 없음)` }] : ['cook', 'fac', 'own'].includes(S.w.job) && R.hourly ? [{ t: `${R.short ? '주 15시간 미만' : '1개월 미만'} 계약이라 시급제로 계산했습니다.` }] : [];
-const checks = R => [...kindNote(R), ...new Map(R.flags.filter(f => f.lv === 'check').map(f => [f.t, f])).values()];
+const STD = [['hourly', '적정임금 시급'], ['monthly', '적정임금 월액'], ...BANDL.map((b, i) => [i, `공정수당 ${b}`])], stdV = k => typeof k === 'number' ? S.std.bands[k] : S.std[k], stdD = k => typeof k === 'number' ? DEF.bands[k] : DEF[k];
+const stdNote = () => { const bad = STD.filter(([k]) => !blank(stdV(k)) && !num(stdV(k))), diff = STD.filter(([k]) => num(stdV(k)) && num(stdV(k)) !== stdD(k)), t = a => a.map(x => x[1]).join(', '); return [...(bad.length ? [{ t: `기준 금액을 숫자로 넣어 주세요(${t(bad)}). 지금은 2027년 금액으로 계산했습니다.` }] : []), ...(diff.length ? [{ t: `기준 금액을 직접 고쳐서 계산했습니다(${t(diff)}).` }] : [])]; };
+const checks = R => [...stdNote(), ...kindNote(R), ...new Map(R.flags.filter(f => f.lv === 'check').map(f => [f.t, f])).values()];
 const AT = /^(mt-hol|f-(end|hours|base|last|used|accrued|watchPay|fairManual|vacOut|severance)|prior|mt-cal|wdays|s\d-from|m-.+|p\d.*)$/;
 
 function out() {
@@ -546,14 +553,15 @@ function kit(R) { // 두 내역서가 함께 쓰는 표 모양
   const rows = cs => cs.map(c => `<tr>${td(`<b>${c.title}</b>`, 'text-align:center;width:112px')}${td((c.id === 'fair' && c.lines.length ? `<div>근무기간 <b>${fairSpan(c.F)}</b></div>` : '') + (c.lines.length ? c.lines.map(line).join('') : esc(c.why)))}${td(`<b style="font-size:14px">${won(c.amt)}</b>${c.hold ? '<div style="font-size:11px">확인 전 제외</div>' : ''}`, 'text-align:right;width:104px;white-space:nowrap')}</tr>`).join('');
   const box = (cs, sum) => T(`<thead><tr>${th('항목')}${th('계산식')}${th('금액(원)')}</tr></thead><tbody>${rows(cs)}<tr>${`<td colspan="2" style="${B}text-align:center;background:#fdeee9"><b>합계</b></td>`}${td(`<b style="font-size:15px">${won(sum)}</b>`, 'text-align:right;background:#fdeee9;white-space:nowrap')}</tr></tbody>`);
   const head = t => `<h1 style="text-align:center;font-size:22px;font-weight:bold;line-height:1.4;margin:0 0 14px;${DF}">${t}</h1>
-  ${T(`<tbody><tr>${th('기관명', 'width:90px')}${td(esc(S.doc.org))}${th('성명(직종)', 'width:100px')}${td(esc(job))}</tr><tr>${th('근무기간')}${td(`${dko(R.start)} ~ ${dko(R.last)} (${spanKo(R.aSpan)})`)}${th('근로시간')}${td(`주 ${r2(num(w.hours))}시간`)}</tr></tbody>`)}`;
+  ${T(`<tbody><tr>${th('기관명', 'width:90px')}${td(esc(S.doc.org))}${th('성명(직종)', 'width:100px')}${td(esc(job))}</tr><tr>${th('근무기간')}${td(`${dko(R.start)} ~ ${dko(R.last)} (${spanKo(R.aSpan)})`)}${th('근로시간')}${td(R.ps.map((p, i) => `${i ? `${dko(p.from)}부터 ` : ''}주 ${r2(p.h)}시간`).join('<br>'))}</tr></tbody>`)}`;
   const foot = (chk, t) => `${chk.length ? H(t + '지급 전 확인') + `<ul style="margin:0;padding-left:18px;font-size:12px;${DF}">${chk.map(f => `<li>${esc(f.t.replace(/ 바뀌면 아래 .*$/, ''))}</li>`).join('')}</ul>` : ''}`;
   return { th, td, T, H, box, head, foot };
 }
 // 한 달치만. 퇴직하는 달에는 퇴직할 때 줄 돈도 넣음
 function monHtml(R, M, st) {
-  const { H, box, head, foot } = kit(R), C = cards(R, M, st), end = M.k === R.lastYm && quitTot(R) > 0;
-  const chk = checks(R).filter(f => M.k === R.lastYm || !/공정수당|연차|퇴직|앞 계약|합산/.test(f.t)).map(f => { if (!f.hol) return f; const h = f.hol.filter(d => ymOf(d) === M.k); return h.length ? { t: holT(h) } : null; }).filter(Boolean).filter(f => !/^20\d\d년분/.test(f.t) || M.k >= ymNum('2028-01'));
+  const { H, box, head, foot } = kit(R), C = cards(R, M, st), end = M.k === R.lastYm && C.quit.some(c => c.amt);
+  const no = { 월중에: M.segs.length < 2, 단시간: !M.ot, 결근한: ![...R.mk].some(([d, t]) => t === 'a' && ymOf(d) === M.k) }; // 이 달과 상관없는 안내는 뺌
+  const chk = checks(R).filter(f => !(no[f.t.split(' ')[0]] || /^m-/.test(f.at || '') && f.at.slice(2, 9) !== ymStr(M.k))).filter(f => M.k === R.lastYm || !/공정수당|연차|퇴직|앞 계약|합산/.test(f.t)).map(f => { if (!f.hol) return f; const h = f.hol.filter(d => ymOf(d) === M.k); return h.length ? { t: holT(h) } : null; }).filter(Boolean).filter(f => !/^20\d\d년분/.test(f.t) || M.k >= ymNum('2028-01'));
   return `<div style="${DF}font-size:13px;line-height:1.5">${head(`${Math.floor(M.k / 12)}년 ${M.k % 12 + 1}월 급여 산출내역서`)}
   ${H(end ? '1. 이번 달 지급액' : '지급액')}${box(C.mon, monTot(R, M))}
   ${end ? H(`2. 퇴직할 때 지급 (${dko(R.last + 14)}까지)`) + box(C.quit, quitTot(R)) : ''}
